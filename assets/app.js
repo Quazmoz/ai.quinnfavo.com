@@ -53,11 +53,16 @@ function initToolbox(math,doc,workbench){
    }
    const result=math.calculate(id,values);
    current={values:{...values},result};
-   for(const o of spec.outputs)outputs.get(o.key).textContent=math.format(result[o.key],o.unit,o.digits);
+   for(const o of spec.outputs){
+    const node=outputs.get(o.key);node.textContent=math.format(result[o.key],o.unit,o.digits);
+    if(id==="deployment-planner"&&(o.key==="verdict"||o.key.endsWith("Status"))){
+     const value=result[o.key];node.dataset.assessment=value.startsWith("Blocked")?"blocked":value==="Unverified"||value.startsWith("Incomplete")?"unverified":value.startsWith("At ")?"limit":"estimate";
+    }
+   }
    notice.textContent="Estimates updated. Review assumptions and limitations below.";
    notice.dataset.state="valid";
   }catch(err){
-   for(const node of outputs.values())node.textContent="—";
+   for(const node of outputs.values()){node.textContent="—";delete node.dataset.assessment;}
    notice.textContent=err instanceof Error?err.message:"Unable to calculate. Check the inputs.";
    notice.dataset.state="invalid";
    current=null;
@@ -68,7 +73,12 @@ function initToolbox(math,doc,workbench){
  for(const node of fields.values())node.disabled=false;
  if(text)text.disabled=false;
  reset.disabled=false;
- root.addEventListener("input",event=>{if(event&&event.target===report)return;readAndRender();});
+ const measurementFields=new Set(["input","cached","out","peakInput","outputReserve","context","margin","sequences","parameters","bits","weightOverhead","layers","kvHeads","headDim","kvBits","reserve","available","throughput"]);
+ root.addEventListener("input",event=>{
+  if(event&&event.target===report)return;
+  if(id==="deployment-planner"&&event&&[...measurementFields].some(key=>fields.get(key)===event.target))fields.get("testedConcurrency").value="0";
+  readAndRender();
+ });
  if(enhanced){
   scenario.forEach((button,i)=>{button.disabled=false;button.addEventListener("click",()=>{const values=workbench.preset(id,i);for(const [key,node] of fields)node.value=String(values[key]);if(text)text.value="";readAndRender();});});
   pin.addEventListener("click",()=>{if(!current)return;baseline={values:{...current.values},result:{...current.result}};report.value="";renderComparison();});

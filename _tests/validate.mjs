@@ -101,10 +101,25 @@ function runUiTests(math,initToolbox,workbench){
   generate.events.click();check(report.value.includes("BASELINE INPUTS")&&report.value.includes("METHODOLOGY"),spec.id+" report generated");checks++;
   reset.events.click();check(report.value===""&&comparison.textContent.includes("Change:"),spec.id+" reset keeps baseline");checks++;
   clear.events.click();check(clear.disabled&&comparison.textContent==="No baseline pinned.",spec.id+" cleared");checks++;
+  if(spec.id==="deployment-planner"){
+   nodes["field-testedConcurrency"].value="3";
+   root.events.input({target:nodes["field-testedConcurrency"]});
+   check(nodes["result-concurrencyStatus"].textContent==="Within estimate", "Explicit concurrency measurement accepted");checks++;
+   nodes["field-inputRate"].value="3";
+   root.events.input({target:nodes["field-inputRate"]});
+   check(nodes["field-testedConcurrency"].value==="3","Price-only edit keeps measurement");checks++;
+   nodes["field-throughput"].value="81";
+   root.events.input({target:nodes["field-throughput"]});
+   check(nodes["field-testedConcurrency"].value==="0"&&nodes["result-concurrencyStatus"].dataset.assessment==="unverified","Changed throughput invalidates measurement");checks++;
+   check(nodes["result-verdict"].dataset.assessment==="blocked","Blocked verdict styled");checks++;
+   nodes["scenario-0"].events.click();
+   check(nodes["result-verdict"].dataset.assessment==="unverified","Feasible illustrative preset still requires measurement");checks++;
+   reset.events.click();
+  }
   const first=spec.fields[0];
   nodes["field-"+first.key].value="";
   root.events.input();
-  check(notice.dataset.state==="invalid"&&spec.outputs.every(o=>nodes["result-"+o.key].textContent==="—"),spec.id+" invalid input must clear stale output");checks++;
+  check(notice.dataset.state==="invalid"&&spec.outputs.every(o=>nodes["result-"+o.key].textContent==="—"&&!nodes["result-"+o.key].dataset.assessment),spec.id+" invalid input must clear stale output and state");checks++;
   check(pin.disabled&&generate.disabled&&report.value===""&&chart.rows.every((_,i)=>nodes["chart-"+i].value===0&&nodes["chart-value-"+i].textContent==="—"),spec.id+" invalid workbench cleared");checks++;
   reset.events.click();
   check(notice.dataset.state==="valid"&&nodes["field-"+first.key].value===String(first.value),spec.id+" reset");checks++;
@@ -169,6 +184,7 @@ function auditSite(files,specs,domain,math,workbench){
    const escape=v=>String(v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
    for(const o of s.outputs)pass(html.includes('<dd id="result-'+o.key+'">'+escape(math.format(result[o.key],o.unit,o.digits))+'</dd>'),file+" default output "+o.key);
    pass(html.includes('<div class="result first"><dt>'+escape(s.outputs[0].label)+'</dt>'),file+" primary result");
+   if(s.id==="deployment-planner")pass(html.indexOf('id="result-verdict"')<html.indexOf('id="result-local"'),"Planner verdict precedes projected cost");
    const chart=workbench.breakdown(s.id,defaults,result);
    for(let i=0;i<workbench.presets[s.id].length;i++)pass(html.includes('id="scenario-'+i+'" disabled'),file+" preset locked");
    for(let i=0;i<chart.rows.length;i++)pass(html.includes('id="chart-'+i+'" min="0" max="100"')&&html.includes('id="chart-value-'+i+'"'),file+" chart bound");
@@ -202,6 +218,7 @@ function plannerTests(math,wb){
  check(r.contextRemaining===x.context-x.peakInput-x.outputReserve-Math.ceil(x.context*x.margin/100),"Peak context math");
  check(r.concurrencyStatus==="Unverified","Defaults cannot claim measured concurrency");
  check(r.verdict.startsWith("Blocked"),"Default intentionally exposes insufficient context");
+ check(math.calculate(id,wb.preset(id,0)).verdict.startsWith("Incomplete"),"Private assistant preset demonstrates unverified but modeled fit");
  check(calc({peakInput:3000,outputReserve:1000,testedConcurrency:0}).verdict.startsWith("Incomplete"),"No measured concurrency cannot pass");
  check(calc({peakInput:3000,outputReserve:1000,testedConcurrency:3}).verdict.startsWith("Within modeled"),"Satisfying all modeled gates");
  check(calc({available:0}).memoryStatus==="Blocked","Memory blocked");

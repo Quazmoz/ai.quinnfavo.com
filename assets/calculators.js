@@ -974,7 +974,7 @@ const toolboxSpecs = [
         "min": 0,
         "max": 10000,
         "unit": "sequences",
-        "help": "Maximum concurrency actually measured under your latency and workload targets. Enter 0 if untested.",
+        "help": "Maximum concurrency measured for this exact model, workload, context, precision, hardware and throughput under your latency targets. Enter 0 if untested. Changing these assumptions clears this value.",
         "integer": true
       },
       {
@@ -1577,7 +1577,7 @@ globalThis.ToolboxWorkbench=createWorkbench(globalThis.ToolboxMath,{
         "input": 2000,
         "cached": 500,
         "out": 500,
-        "peakInput": 6000,
+        "peakInput": 5000,
         "outputReserve": 2048,
         "context": 8192,
         "sequences": 2,

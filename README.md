@@ -34,3 +34,5 @@ All six calculators have three illustrative presets, a live resource breakdown, 
 ## Integrated deployment planner
 
 `/tools/deployment-planner/` composes the existing inference-cost, token-context, GPU-memory, RAG-storage and cloud-local-cost calculation functions. Average billed tokens drive costs; peak input/output and configured context drive memory and context budgets. A separate user-entered measured concurrency ceiling is required: zero means unverified. The planner never treats projected savings as proof of feasible deployment. The five gates are context, memory, replicated retrieval storage, monthly capacity and measured concurrency. Presets are hypothetical, with unverified concurrency. No live hardware detection, benchmarks or external calls.
+
+Changes to model architecture, precision, peak workload, context, memory or measured throughput invalidate the user-declared concurrency measurement. Price-only changes do not. The planner displays its feasibility verdict before cost and preserves the pinned baseline for comparison.
