@@ -1,6 +1,6 @@
 # AI Engineering Toolbox
 
-Six free, static calculators for AI developers. Hosted on GitHub Pages at https://ai.quinnfavo.com/.
+Six free calculators and an integrated deployment planner for AI developers. Hosted on GitHub Pages at https://ai.quinnfavo.com/.
 
 ## Tools
 
@@ -30,3 +30,7 @@ This branch supersedes the legacy directory; older listings remain in Git histor
 ## Workbench workflows
 
 All six calculators have three illustrative presets, a live resource breakdown, an in-memory A/B baseline and a copyable plain-text report with inputs, results and assumptions. Presets replace current inputs including pasted text; reset changes current inputs but preserves the pinned baseline. Reports exclude raw pasted text and clear when inputs or baseline change. No new external requests or persistence. GPU presets illustrate architecture assumptions, not verified model specifications.
+
+## Integrated deployment planner
+
+`/tools/deployment-planner/` composes the existing inference-cost, token-context, GPU-memory, RAG-storage and cloud-local-cost calculation functions. Average billed tokens drive costs; peak input/output and configured context drive memory and context budgets. A separate user-entered measured concurrency ceiling is required: zero means unverified. The planner never treats projected savings as proof of feasible deployment. The five gates are context, memory, replicated retrieval storage, monthly capacity and measured concurrency. Presets are hypothetical, with unverified concurrency. No live hardware detection, benchmarks or external calls.

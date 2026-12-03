@@ -133,7 +133,7 @@ function auditSite(files,specs,domain,math,workbench){
  let checks=0;
  const pass=(x,m)=>{check(x,m);checks++;};
  const htmlFiles=Object.keys(files).filter(x=>x.endsWith(".html"));
- pass(htmlFiles.length===8,"Expected homepage, six tools and 404");
+ pass(htmlFiles.length===9,"Expected homepage, seven tools and 404");
  for(const file of htmlFiles){
   const html=files[file],tool=file.startsWith("tools/");
   pass(!/<(?:iframe|frame|object|embed|form|base|video|audio|img|svg|source)\b/i.test(html),file+" unsafe element");
@@ -179,7 +179,7 @@ function auditSite(files,specs,domain,math,workbench){
  pass(!/@import|url\s*\(/i.test(files["style.css"]),"CSS external dependency");
  pass(!/<(?:script|image|use|foreignObject)\b|\shref\s*=|\son[a-z]+\s*=/i.test(files["favicon.svg"]),"SVG external dependency");
  for(const source of ["assets/calculators.js","assets/app.js"])pass(!/\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|localStorage|sessionStorage|eval|innerHTML|outerHTML|insertAdjacentHTML)\b/.test(files[source]),source+" forbidden sink");
- pass((files["sitemap.xml"].match(/<loc>/g)||[]).length===7,"Sitemap entries");
+ pass((files["sitemap.xml"].match(/<loc>/g)||[]).length===8,"Sitemap entries");
  for(const p of ["/",...specs.map(s=>"/tools/"+s.id+"/")])pass(files["sitemap.xml"].includes("<loc>"+domain+p+"</loc>"),"Sitemap route "+p);
  pass(files["robots.txt"].includes("Sitemap: "+domain+"/sitemap.xml"),"Robots sitemap");
  return checks;
@@ -193,8 +193,33 @@ function testWorkbench(math,w){
  const x=w.preset("inference-cost",0);x.requests=0;const r=math.calculate("inference-cost",x);check(w.breakdown("inference-cost",x,r).rows.every(z=>z.share===0),"Zero scale");check(w.compare("inference-cost",r,r).percent===null,"Zero baseline");
  return count;
 }
+function plannerTests(math,wb){
+ let count=0;const check=(x,msg)=>{if(!x)throw Error(msg);count++};
+ const id="deployment-planner",calc=p=>math.calculate(id,{...wb.defaults(id),...p});
+ const x=wb.defaults(id),r=calc({}),api=math.calculate("inference-cost",x),mem=math.calculate("gpu-memory",x),rag=math.calculate("rag-storage",x);
+ check(r.cloud===api.monthly&&r.tokens===api.totalTokens,"Planner exact API parity");
+ check(r.memory===mem.total&&r.storage===rag.total,"Planner resource parity");
+ check(r.contextRemaining===x.context-x.peakInput-x.outputReserve-Math.ceil(x.context*x.margin/100),"Peak context math");
+ check(r.concurrencyStatus==="Unverified","Defaults cannot claim measured concurrency");
+ check(r.verdict.startsWith("Blocked"),"Default intentionally exposes insufficient context");
+ check(calc({peakInput:3000,outputReserve:1000,testedConcurrency:0}).verdict.startsWith("Incomplete"),"No measured concurrency cannot pass");
+ check(calc({peakInput:3000,outputReserve:1000,testedConcurrency:3}).verdict.startsWith("Within modeled"),"Satisfying all modeled gates");
+ check(calc({available:0}).memoryStatus==="Blocked","Memory blocked");
+ check(calc({storageBudget:0}).storageStatus==="Blocked","Storage blocked");
+ check(calc({hours:0}).capacityStatus==="Blocked","Capacity blocked");
+ check(calc({testedConcurrency:1}).concurrencyStatus==="Blocked","Concurrency blocked");
+ check(calc({testedConcurrency:2}).concurrencyStatus==="At validated limit","Concurrency limit");
+ check(calc({requests:0}).cloud===0&&calc({requests:0}).hoursRequired===0&&calc({requests:0}).local>0,"Zero volume retains fixed costs");
+ check(calc({corpus:0,storageBudget:0}).storageStatus==="At limit","Zero corpus storage");
+ for(const patch of [{peakInput:0},{outputReserve:0},{cached:10000000},{overlap:x.chunk},{requests:1e9,input:1e8,peakInput:1e8,out:1e8,outputReserve:1e8}]){
+  let rejected=false;try{calc(patch)}catch{rejected=true}check(rejected,"Reject inconsistent workload");
+ }
+ for(let i=0;i<3;i++){const p=wb.preset(id,i);check(p.testedConcurrency===0&&math.calculate(id,p).concurrencyStatus==="Unverified","Preset cannot imply measurement");}
+ return count;
+}
 const files=Object.fromEntries(['index.html','404.html','style.css','favicon.svg','assets/calculators.js','assets/app.js','robots.txt','sitemap.xml',...specs.map(s=>'tools/'+s.id+'/index.html')].map(p=>[p,read(p)]));
 console.log('Math checks:',runMathTests(math,specs));
 console.log('UI adapter checks (DOM stub):',runUiTests(math,initToolbox,workbench));
 console.log('Workbench checks:',testWorkbench(math,workbench));
+console.log('Deployment planner checks:',plannerTests(math,workbench));
 console.log('Static site checks:',auditSite(files,specs,'https://ai.quinnfavo.com',math,workbench));
