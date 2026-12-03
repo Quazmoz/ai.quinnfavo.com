@@ -30,13 +30,13 @@ The toolbox supersedes the legacy directory; older listings remain in Git histor
 
 ## Workbench workflows
 
-All seven tools have three illustrative presets, a live resource breakdown, an in-memory A/B baseline and a copyable plain-text report with inputs, results and assumptions. Presets replace current inputs including pasted text; reset changes current inputs but preserves the pinned baseline. Reports exclude raw pasted text and clear when inputs or baseline change. No new external requests or persistence. GPU presets illustrate architecture assumptions, not verified model specifications.
+All seven tools have three illustrative presets, a live resource breakdown, an in-memory A/B baseline and a copyable plain-text report with inputs, results and assumptions. Presets replace current inputs including pasted text; reset changes current inputs but preserves the pinned baseline. Reports exclude raw pasted text and clear when inputs or baseline change. A native text-selection control makes copying easier without requesting clipboard permissions. No new external requests or persistence. GPU presets illustrate architecture assumptions, not verified model specifications.
 
 ## Integrated deployment planner
 
 `/tools/deployment-planner/` composes the existing inference-cost, token-context, GPU-memory, RAG-storage and cloud-local-cost calculation functions. Average billed tokens drive costs; peak input/output and configured context drive memory and context budgets. A separate user-entered measured concurrency ceiling is required: zero means unverified. The planner never treats projected savings as proof of feasible deployment. The five gates are context, memory, replicated retrieval storage, monthly capacity and measured concurrency. Presets are hypothetical, with unverified concurrency. No live hardware detection, benchmarks or external calls.
 
-Changes to model architecture, precision, peak workload, context, memory or measured throughput invalidate the user-declared concurrency measurement. Price-only changes do not. The planner displays its feasibility verdict before cost and preserves the pinned baseline for comparison.
+Changes to model architecture, precision, peak workload, context, memory or measured throughput invalidate the user-declared concurrency measurement. Price-only changes do not. When a previously entered measurement is invalidated, the planner explains why it needs revalidation. The planner displays its feasibility verdict before cost and preserves the pinned baseline for comparison.
 
 ## Signal visual system
 

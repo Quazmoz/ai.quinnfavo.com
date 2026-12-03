@@ -133,7 +133,7 @@ meter::-webkit-meter-bar{background:var(--bg);border:1px solid var(--line);borde
 meter::-webkit-meter-optimum-value{background:linear-gradient(90deg,#76f6df,#c5a8ff);border-radius:.2rem}
 meter::-moz-meter-bar{background:var(--accent);border-radius:.2rem}
 .comparison-output{background:var(--bg);border:1px solid var(--line);border-radius:.5rem;padding:.9rem;margin-top:.75rem;font:600 .83rem/1.65 var(--mono);overflow-wrap:anywhere}
-.report-label{display:block;color:var(--muted);font-size:.8rem;margin-top:.8rem}#report-output{font-size:.78rem;min-height:9rem}
+.report-label{display:block;color:var(--muted);font-size:.8rem;margin-top:.8rem}#report-output{font-size:.78rem;min-height:9rem}.report-status{min-height:1.5em}.measurement-notice:not(:empty){border-left:2px solid var(--pink);padding-left:.65rem;color:var(--error);font-weight:650}
 .planner-group{border:1px solid var(--line);border-radius:.7rem;min-width:0;padding:.75rem 1rem;margin:1.5rem 0}
 .planner-group legend{padding:0 .5rem;font-weight:750;max-width:100%;overflow-wrap:anywhere}.planner-group legend span{color:var(--accent);font-family:var(--mono);margin-right:.35rem}
 .planner-warning{font-size:.9rem;color:var(--muted);border-left:3px solid var(--pink);padding-left:1rem}

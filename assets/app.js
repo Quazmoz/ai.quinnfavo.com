@@ -16,6 +16,9 @@ function initToolbox(math,doc,workbench){
  const manual=fields.get("characters");
  const scenario=workbench&&Object.hasOwn(workbench.presets,id)?workbench.presets[id].map((_,i)=>doc.getElementById("scenario-"+i)):[];
  const pin=doc.getElementById("pin-baseline"),clear=doc.getElementById("clear-baseline"),compare=doc.getElementById("comparison-output"),generate=doc.getElementById("generate-report"),report=doc.getElementById("report-output");
+ const selectReport=doc.getElementById("select-report"),reportStatus=doc.getElementById("report-status");
+ const concurrencyNotice=id==="deployment-planner"?doc.getElementById("concurrency-notice"):null;
+ const reportSelection=Boolean(selectReport&&reportStatus&&report&&typeof report.select==="function"&&typeof report.focus==="function");
  const preview=workbench?workbench.breakdown(id,workbench.defaults(id),math.calculate(id,workbench.defaults(id))):null;
  const meters=preview?preview.rows.map((_,i)=>doc.getElementById("chart-"+i)):[],labels=preview?preview.rows.map((_,i)=>doc.getElementById("chart-value-"+i)):[];
  const enhanced=Boolean(workbench&&preview&&scenario.length&&[...scenario,...meters,...labels,pin,clear,compare,generate,report].every(Boolean));
@@ -28,9 +31,16 @@ function initToolbox(math,doc,workbench){
   const c=workbench.compare(id,baseline.result,current.result);
   compare.textContent=c.label+": "+math.format(c.before,c.unit,c.digits)+" → "+math.format(c.after,c.unit,c.digits)+" | Change: "+(c.delta>0?"+":"")+math.format(c.delta,c.unit,c.digits)+(c.percent===null?" (percentage unavailable)":" ("+(c.percent>0?"+":"")+math.format(c.percent,"%",2)+")");
  }
+ function clearReport(){
+  report.value="";
+  if(reportSelection){
+   selectReport.disabled=true;
+   reportStatus.textContent="Generate a report, then select its text to copy it.";
+  }
+ }
  function renderWorkbench(){
   if(!enhanced)return;
-  pin.disabled=!current;generate.disabled=!current;report.value="";
+  pin.disabled=!current;generate.disabled=!current;clearReport();
   const chart=current?workbench.breakdown(id,current.values,current.result):null;
   meters.forEach((node,i)=>{node.value=chart?chart.rows[i].share:0;labels[i].textContent=chart?math.format(chart.rows[i].value,chart.unit,3):"—";});
   renderComparison();
@@ -76,18 +86,41 @@ function initToolbox(math,doc,workbench){
  const measurementFields=new Set(["input","cached","out","peakInput","outputReserve","context","margin","sequences","parameters","bits","weightOverhead","layers","kvHeads","headDim","kvBits","reserve","available","throughput"]);
  root.addEventListener("input",event=>{
   if(event&&event.target===report)return;
-  if(id==="deployment-planner"&&event&&[...measurementFields].some(key=>fields.get(key)===event.target))fields.get("testedConcurrency").value="0";
+  if(id==="deployment-planner"&&event){
+   const measured=fields.get("testedConcurrency");
+   if([...measurementFields].some(key=>fields.get(key)===event.target)){
+    const hadMeasurement=measured.valueAsNumber>0;
+    measured.value="0";
+    if(hadMeasurement&&concurrencyNotice)concurrencyNotice.textContent="Assumptions changed. Revalidate concurrency before relying on this estimate.";
+   }else if(event.target===measured&&concurrencyNotice){
+    concurrencyNotice.textContent="";
+   }
+  }
   readAndRender();
  });
  if(enhanced){
-  scenario.forEach((button,i)=>{button.disabled=false;button.addEventListener("click",()=>{const values=workbench.preset(id,i);for(const [key,node] of fields)node.value=String(values[key]);if(text)text.value="";readAndRender();});});
-  pin.addEventListener("click",()=>{if(!current)return;baseline={values:{...current.values},result:{...current.result}};report.value="";renderComparison();});
-  clear.addEventListener("click",()=>{baseline=null;report.value="";renderComparison();});
-  generate.addEventListener("click",()=>{if(current)report.value=workbench.report(id,current,baseline);});
+  scenario.forEach((button,i)=>{button.disabled=false;button.addEventListener("click",()=>{const values=workbench.preset(id,i);for(const [key,node] of fields)node.value=String(values[key]);if(text)text.value="";if(concurrencyNotice)concurrencyNotice.textContent="";readAndRender();});});
+  pin.addEventListener("click",()=>{if(!current)return;baseline={values:{...current.values},result:{...current.result}};clearReport();renderComparison();});
+  clear.addEventListener("click",()=>{baseline=null;clearReport();renderComparison();});
+  generate.addEventListener("click",()=>{
+   if(!current)return;
+   report.value=workbench.report(id,current,baseline);
+   if(reportSelection){
+    selectReport.disabled=false;
+    reportStatus.textContent="Report ready. Select the text to copy it.";
+   }
+  });
+  if(reportSelection)selectReport.addEventListener("click",()=>{
+   if(!current||!report.value)return;
+   report.focus();
+   report.select();
+   reportStatus.textContent="Report text selected. Use your device’s Copy command.";
+  });
  }
  reset.addEventListener("click",()=>{
   for(const f of spec.fields)fields.get(f.key).value=String(f.value);
   if(text)text.value="";
+  if(concurrencyNotice)concurrencyNotice.textContent="";
   readAndRender();
  });
  readAndRender();
