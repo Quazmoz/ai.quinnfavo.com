@@ -240,3 +240,22 @@ console.log('UI adapter checks (DOM stub):',runUiTests(math,initToolbox,workbenc
 console.log('Workbench checks:',testWorkbench(math,workbench));
 console.log('Deployment planner checks:',plannerTests(math,workbench));
 console.log('Static site checks:',auditSite(files,specs,'https://ai.quinnfavo.com',math,workbench));
+
+function auditDesign(files) {
+ const css=files["style.css"],home=files["index.html"];
+ let count=0;
+ const check=(condition,message)=>{if(!condition)throw Error(message);count++;};
+ const color=name=>{const m=css.match(new RegExp("--"+name+":(#(?:[a-f0-9]{6}));","i"));if(!m)throw Error("Missing design token "+name);return m[1];};
+ const luminance=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((n,x,i)=>n+x*[.2126,.7152,.0722][i],0);
+ const contrast=(a,b)=>{const values=[luminance(a),luminance(b)].sort((x,y)=>y-x);return (values[0]+.05)/(values[1]+.05);};
+ for(const background of ["bg","surface","soft"])for(const foreground of ["ink","muted","accent","violet","pink","error"])check(contrast(color(background),color(foreground))>=4.5,foreground+" contrast on "+background);
+ check(contrast(color("accent"),color("accent-ink"))>=4.5,"Primary button contrast");
+ check(home.includes('class="signal-field" aria-hidden="true"'),"Decorative signal hidden from assistive technology");
+ check(home.includes('href="#tools" class="secondary-link"')&&home.includes('id="tools"'),"Tool discovery link target");
+ check(css.includes("prefers-reduced-motion:reduce")&&css.includes("animation:none!important")&&css.includes("scroll-behavior:auto!important"),"Reduced motion override");
+ check(css.includes("prefers-reduced-motion:no-preference")&&css.includes("animation:signal-arrive 1.8s ease-out both"),"Bounded motion");
+ check(css.includes("forced-colors:active")&&css.includes("@media print"),"High contrast and print fallbacks");
+ check(css.includes("grid-template-columns:minmax(0,1fr)")&&css.includes(":focus-visible"),"Responsive and keyboard design rules");
+ return count;
+}
+console.log("Design contract checks:",auditDesign(files));
