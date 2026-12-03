@@ -32,12 +32,12 @@
 <div class="field"><label for="field-electricity">Electricity price <span class="unit">USD / kWh</span></label><input id="field-electricity" type="number" inputmode="decimal" min="0" max="10000" step="any" value="0.3" aria-describedby="help-electricity" required autocomplete="off"><p id="help-electricity" class="help">Enter the local marginal energy rate.</p></div>
 <div class="field"><label for="field-other">Other monthly local costs <span class="unit">USD</span></label><input id="field-other" type="number" inputmode="decimal" min="0" max="1000000000" step="any" value="10" aria-describedby="help-other" required autocomplete="off"><p id="help-other" class="help">Include idle power, cooling, maintenance, hosting and administration if relevant.</p></div>
 <div class="field"><label for="field-hours">Available inference time per month <span class="unit">hours</span></label><input id="field-hours" type="number" inputmode="decimal" min="0" max="744" step="any" value="720" aria-describedby="help-hours" required autocomplete="off"><p id="help-hours" class="help">Available active compute time after other workloads and downtime.</p></div></section>
-<section class="panel results" aria-labelledby="results-title"><h2 id="results-title">Estimated results</h2><p id="calculation-notice" class="notice" role="status" aria-live="polite">Example results for the default inputs.</p><dl class="result-grid"><div class="result first"><dt>Cloud monthly cost</dt><dd id="result-cloud">300 USD</dd></div>
+<section class="panel results" aria-labelledby="results-title"><h2 id="results-title">Estimated results</h2><p id="calculation-notice" class="notice" role="status" aria-live="polite">Example results for the default inputs.</p><dl class="result-grid"><div class="result first"><dt>Cloud minus local cost</dt><dd id="result-difference">208.4 USD</dd></div>
+<div class="result"><dt>Cloud monthly cost</dt><dd id="result-cloud">300 USD</dd></div>
 <div class="result"><dt>Projected local monthly cost</dt><dd id="result-local">91.6 USD</dd></div>
 <div class="result"><dt>Active electricity cost</dt><dd id="result-energy">26.04 USD</dd></div>
 <div class="result"><dt>Required inference time</dt><dd id="result-requiredHours">347.22 hours</dd></div>
 <div class="result"><dt>Monthly local capacity</dt><dd id="result-capacity">207.36 M tokens</dd></div>
-<div class="result"><dt>Cloud minus local cost</dt><dd id="result-difference">208.4 USD</dd></div>
 <div class="result"><dt>Break-even workload</dt><dd id="result-breakEven">23.929 M tokens</dd></div>
 <div class="result"><dt>Capacity and cost assessment</dt><dd id="result-status">Local has lower projected cost</dd></div></dl><noscript><p>JavaScript is disabled. The example results are static and will not update when inputs change.</p></noscript></section>
 </div>

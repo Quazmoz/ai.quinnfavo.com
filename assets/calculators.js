@@ -81,16 +81,16 @@ const toolboxSpecs = [
     ],
     "outputs": [
       {
-        "key": "perRequest",
-        "label": "Cost per request",
-        "unit": "USD",
-        "digits": 6
-      },
-      {
         "key": "monthly",
         "label": "Monthly API cost",
         "unit": "USD",
         "digits": 2
+      },
+      {
+        "key": "perRequest",
+        "label": "Cost per request",
+        "unit": "USD",
+        "digits": 6
       },
       {
         "key": "uncachedCost",
@@ -192,6 +192,12 @@ const toolboxSpecs = [
     ],
     "outputs": [
       {
+        "key": "remaining",
+        "label": "Remaining context",
+        "unit": "tokens",
+        "digits": 0
+      },
+      {
         "key": "textTokens",
         "label": "Estimated text tokens",
         "unit": "tokens",
@@ -206,12 +212,6 @@ const toolboxSpecs = [
       {
         "key": "reserved",
         "label": "Total allocated context",
-        "unit": "tokens",
-        "digits": 0
-      },
-      {
-        "key": "remaining",
-        "label": "Remaining context",
         "unit": "tokens",
         "digits": 0
       },
@@ -322,6 +322,12 @@ const toolboxSpecs = [
     ],
     "outputs": [
       {
+        "key": "total",
+        "label": "Total replicated storage",
+        "unit": "GB",
+        "digits": 3
+      },
+      {
         "key": "chunks",
         "label": "Estimated chunks",
         "unit": "chunks",
@@ -342,12 +348,6 @@ const toolboxSpecs = [
       {
         "key": "oneCopy",
         "label": "Storage per copy",
-        "unit": "GB",
-        "digits": 3
-      },
-      {
-        "key": "total",
-        "label": "Total replicated storage",
         "unit": "GB",
         "digits": 3
       }
@@ -476,6 +476,12 @@ const toolboxSpecs = [
     ],
     "outputs": [
       {
+        "key": "total",
+        "label": "Total inference memory",
+        "unit": "GiB",
+        "digits": 2
+      },
+      {
         "key": "weights",
         "label": "Estimated resident weights",
         "unit": "GiB",
@@ -484,12 +490,6 @@ const toolboxSpecs = [
       {
         "key": "kv",
         "label": "Estimated KV cache",
-        "unit": "GiB",
-        "digits": 2
-      },
-      {
-        "key": "total",
-        "label": "Total inference memory",
         "unit": "GiB",
         "digits": 2
       },
@@ -570,14 +570,14 @@ const toolboxSpecs = [
     ],
     "outputs": [
       {
-        "key": "baselineSize",
-        "label": "Baseline weight size",
+        "key": "targetSize",
+        "label": "Target weight size",
         "unit": "GiB",
         "digits": 3
       },
       {
-        "key": "targetSize",
-        "label": "Target weight size",
+        "key": "baselineSize",
+        "label": "Baseline weight size",
         "unit": "GiB",
         "digits": 3
       },
@@ -722,6 +722,12 @@ const toolboxSpecs = [
     ],
     "outputs": [
       {
+        "key": "difference",
+        "label": "Cloud minus local cost",
+        "unit": "USD",
+        "digits": 2
+      },
+      {
         "key": "cloud",
         "label": "Cloud monthly cost",
         "unit": "USD",
@@ -750,12 +756,6 @@ const toolboxSpecs = [
         "label": "Monthly local capacity",
         "unit": "M tokens",
         "digits": 3
-      },
-      {
-        "key": "difference",
-        "label": "Cloud minus local cost",
-        "unit": "USD",
-        "digits": 2
       },
       {
         "key": "breakEven",
@@ -792,8 +792,10 @@ function createMath(specs){
   switch(id){
    case "inference-cost":{
     if(x.cached>x.input)throw new Error("Cached input cannot exceed total input tokens.");
+    const totalTokens=(x.input+x.out)*x.requests;
+    if(!Number.isSafeInteger(totalTokens))throw new Error("Monthly token count exceeds the exact integer range; split the workload into smaller scenarios.");
     const uncached=(x.input-x.cached)*x.inputRate/million, cached=x.cached*x.cacheRate/million, generated=x.out*x.outputRate/million, perRequest=uncached+cached+generated;
-    result={perRequest,monthly:perRequest*x.requests,uncachedCost:uncached*x.requests,cachedCost:cached*x.requests,outputCost:generated*x.requests,totalTokens:(x.input+x.out)*x.requests};break;
+    result={perRequest,monthly:perRequest*x.requests,uncachedCost:uncached*x.requests,cachedCost:cached*x.requests,outputCost:generated*x.requests,totalTokens};break;
    }
    case "token-context":{
     const textTokens=Math.ceil(x.characters/x.charsPerToken),inputTokens=textTokens+x.otherTokens,reserved=inputTokens+x.outputReserve+Math.ceil(x.context*x.margin/100),remaining=x.context-reserved;
@@ -822,7 +824,8 @@ function createMath(specs){
     const cloud=x.demand*x.cloudRate,local=fixed+energy,difference=cloud-local;
     const savingRate=x.cloudRate-hourly*million/x.throughput/3600;
     const breakEven=savingRate>0?fixed/savingRate:null;
-    const status=requiredHours>x.hours?"Insufficient local capacity":difference>0?"Local has lower projected cost":difference<0?"Cloud has lower projected cost":"Projected costs are equal";
+    const capacityTolerance=Number.EPSILON*8*Math.max(Math.abs(x.demand),Math.abs(capacity));
+    const status=x.demand-capacity>capacityTolerance?"Insufficient local capacity":Math.abs(difference)<0.005?"Projected costs are equal to the nearest cent":difference>0?"Local has lower projected cost":"Cloud has lower projected cost";
     result={cloud,local,energy,requiredHours,capacity,difference,breakEven,status};break;
    }
    default:throw new Error("Unknown calculator.");

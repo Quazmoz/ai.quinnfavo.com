@@ -1,10 +1,12 @@
-import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const context={};
 runInNewContext(read('assets/calculators.js'),context);
 const math=context.ToolboxMath;
+context.document={querySelector:()=>null};
+runInNewContext(read('assets/app.js'),context);
+const initToolbox=context.initToolbox;
 const specs=Object.values(math.definitions);
 function runMathTests(math,specs){
  const check=(ok,msg)=>{if(!ok)throw new Error(msg);};
@@ -35,6 +37,7 @@ function runMathTests(math,specs){
  near(calc("inference-cost",{requests:0}).monthly,0,"No requests");
  near(calc("inference-cost",{input:1000,cached:1000,out:0,requests:1000,cacheRate:1}).monthly,1,"Fully cached");
  rejects(()=>calc("inference-cost",{input:0,cached:1}));
+ rejects(()=>calc("inference-cost",{input:1e8,out:1e8,requests:1e9}));
  eq(calc("token-context",{characters:5,charsPerToken:4}).textTokens,2,"Ceiling");
  eq(calc("token-context",{characters:0,otherTokens:0,outputReserve:0,margin:0,context:1}).remaining,1,"Empty context");
  eq(calc("token-context",{characters:4,charsPerToken:4,otherTokens:0,context:1,outputReserve:0,margin:0}).status,"Fully allocated","Exact limit");
@@ -57,6 +60,8 @@ function runMathTests(math,specs){
  near(calc("cloud-local-cost",{demand:3.6,throughput:1000,watts:1000,electricity:1}).requiredHours,1,"Throughput hours");
  near(calc("cloud-local-cost",{demand:3.6,throughput:1000,watts:1000,electricity:1}).energy,1,"Energy");
  eq(calc("cloud-local-cost",{hours:0}).status,"Insufficient local capacity","No capacity");
+ eq(calc("cloud-local-cost",{demand:0.36,throughput:100,hours:1,hardware:0,other:0,watts:0,cloudRate:0}).status,"Projected costs are equal to the nearest cent","Exact capacity and zero costs");
+ eq(calc("cloud-local-cost",{demand:0.3600001,throughput:100,hours:1}).status,"Insufficient local capacity","Just over capacity");
  eq(calc("cloud-local-cost",{cloudRate:0}).breakEven,null,"No break even");
  near(calc("cloud-local-cost",{demand:0,hardware:0,other:0}).local,0,"Zero fixed and demand");
  near(calc("cloud-local-cost",{hardware:120,months:12,other:0,watts:0,cloudRate:2}).breakEven,5,"Break-even volume");
@@ -97,7 +102,7 @@ function runUiTests(math,initToolbox){
  }
  return checks;
 }
-function auditSite(files,specs,domain){
+function auditSite(files,specs,domain,math){
  const check=(x,m)=>{if(!x)throw new Error(m);};
  let checks=0;
  const pass=(x,m)=>{check(x,m);checks++;};
@@ -126,8 +131,16 @@ function auditSite(files,specs,domain){
   if(tool){
    const s=specs.find(s=>file==="tools/"+s.id+"/index.html");
    pass(s&&html.includes(`data-tool="${s.id}"`),file+" tool identity");
-   for(const f of s.fields)pass(html.includes(`id="field-${f.key}"`)&&html.includes(`for="field-${f.key}"`),file+" input "+f.key);
-   for(const o of s.outputs)pass(html.includes(`id="result-${o.key}"`),file+" output "+o.key);
+   for(const f of s.fields){
+    const markup=html.match(new RegExp('<input id="field-'+f.key+'"[^>]*>'));
+    pass(markup&&html.includes('for="field-'+f.key+'"'),file+" input "+f.key);
+    pass(markup[0].includes('min="'+f.min+'"')&&markup[0].includes('max="'+f.max+'"')&&markup[0].includes('step="'+(f.integer?1:"any")+'"')&&markup[0].includes('value="'+f.value+'"'),file+" input constraint/default "+f.key);
+   }
+   const defaults=Object.fromEntries(s.fields.map(f=>[f.key,f.value]));
+   const result=math.calculate(s.id,defaults);
+   const escape=v=>String(v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+   for(const o of s.outputs)pass(html.includes('<dd id="result-'+o.key+'">'+escape(math.format(result[o.key],o.unit,o.digits))+'</dd>'),file+" default output "+o.key);
+   pass(html.includes('<div class="result first"><dt>'+escape(s.outputs[0].label)+'</dt>'),file+" primary result");
   }
  }
  pass(!/@import|url\s*\(/i.test(files["style.css"]),"CSS external dependency");
@@ -138,54 +151,7 @@ function auditSite(files,specs,domain){
  pass(files["robots.txt"].includes("Sitemap: "+domain+"/sitemap.xml"),"Robots sitemap");
  return checks;
 }
-function initToolbox(math,doc){
- "use strict";
- const root=doc.querySelector("[data-tool]");
- if(!root)return;
- const id=root.dataset.tool;
- const spec=math.definitions[id];
- if(!spec)return;
- const fields=new Map(spec.fields.map(f=>[f.key,doc.getElementById("field-"+f.key)]));
- const outputs=new Map(spec.outputs.map(o=>[o.key,doc.getElementById("result-"+o.key)]));
- const notice=doc.getElementById("calculation-notice");
- const text=doc.getElementById("estimate-text");
- const count=doc.getElementById("text-count");
- const reset=doc.getElementById("reset-tool");
- const manual=fields.get("characters");
- function readAndRender(){
-  try{
-   if(text){
-    if(text.value.length>200000)throw new Error("Pasted text exceeds the 200,000 UTF-16 code-unit limit.");
-    const used=text.value.length>0;
-    manual.disabled=used;
-    const chars=used?Array.from(text.value).length:0;
-    count.textContent=used?math.format(chars,"characters",0)+" in pasted text; manual count is ignored.":"Manual character count is active.";
-   }
-   const values=Object.create(null);
-   for(const [key,input] of fields){
-    if(key==="characters"&&text&&text.value.length){values[key]=Array.from(text.value).length;continue;}
-    values[key]=input.valueAsNumber;
-   }
-   const result=math.calculate(id,values);
-   for(const o of spec.outputs)outputs.get(o.key).textContent=math.format(result[o.key],o.unit,o.digits);
-   notice.textContent="Estimates updated. Review assumptions and limitations below.";
-   notice.dataset.state="valid";
-  }catch(err){
-   for(const node of outputs.values())node.textContent="—";
-   notice.textContent=err instanceof Error?err.message:"Unable to calculate. Check the inputs.";
-   notice.dataset.state="invalid";
-  }
- }
- root.addEventListener("input",readAndRender);
- reset.addEventListener("click",()=>{
-  for(const f of spec.fields)fields.get(f.key).value=String(f.value);
-  if(text)text.value="";
-  readAndRender();
- });
- readAndRender();
-}
 const files=Object.fromEntries(['index.html','404.html','style.css','favicon.svg','assets/calculators.js','assets/app.js','robots.txt','sitemap.xml',...specs.map(s=>'tools/'+s.id+'/index.html')].map(p=>[p,read(p)]));
-assert.equal(read('assets/app.js'),'"use strict";\\n'.replace('\\n','\n')+initToolbox.toString()+'\ninitToolbox(globalThis.ToolboxMath, document);\n','Browser binding differs from tested implementation');
 console.log('Math checks:',runMathTests(math,specs));
 console.log('UI adapter checks (DOM stub):',runUiTests(math,initToolbox));
-console.log('Static site checks:',auditSite(files,specs,'https://ai.quinnfavo.com'));
+console.log('Static site checks:',auditSite(files,specs,'https://ai.quinnfavo.com',math));
