@@ -90,17 +90,28 @@ function runUiTests(math,initToolbox,workbench){
   const x=workbench.defaults(spec.id),chart=workbench.breakdown(spec.id,x,math.calculate(spec.id,x));
   chart.rows.forEach((_,i)=>{node("chart-"+i);node("chart-value-"+i);});
   const pin=node("pin-baseline"),clear=node("clear-baseline"),comparison=node("comparison-output"),generate=node("generate-report"),report=node("report-output");
+  const selectReport=node("select-report"),reportStatus=node("report-status");
+  report.focus=function(){this.focused=true;};
+  report.select=function(){this.selected=this.value;};
+  const measurementNotice=spec.id==="deployment-planner"?node("concurrency-notice"):null;
   const doc={querySelector:s=>s==="[data-tool]"?root:null,getElementById:id=>nodes[id]??null};
   initToolbox(math,doc,workbench);
   check(notice.dataset.state==="valid",spec.id+" initial render");checks++;
   check(!reset.disabled&&spec.fields.every(f=>!nodes["field-"+f.key].disabled)&&(!spec.text||!nodes["estimate-text"].disabled),spec.id+" controls enabled after successful binding");checks++;
   check(!pin.disabled&&!generate.disabled&&clear.disabled,spec.id+" enhanced controls unlocked");checks++;
+  check(selectReport.disabled&&report.value==="",spec.id+" cannot select absent report");checks++;
   pin.events.click();check(!clear.disabled&&comparison.textContent.includes("Change:"),spec.id+" pinned");checks++;
   nodes["scenario-1"].events.click();const chosen=workbench.preset(spec.id,1);
   check(spec.fields.every(f=>nodes["field-"+f.key].value===String(chosen[f.key]))&&notice.dataset.state==="valid",spec.id+" preset applied");checks++;
   generate.events.click();check(report.value.includes("BASELINE INPUTS")&&report.value.includes("METHODOLOGY"),spec.id+" report generated");checks++;
+  check(!selectReport.disabled&&reportStatus.textContent.startsWith("Report ready"),spec.id+" report selection available");checks++;
+  selectReport.events.click();check(report.focused&&report.selected===report.value&&reportStatus.textContent.includes("selected"),spec.id+" selects exact report");checks++;
   reset.events.click();check(report.value===""&&comparison.textContent.includes("Change:"),spec.id+" reset keeps baseline");checks++;
-  clear.events.click();check(clear.disabled&&comparison.textContent==="No baseline pinned.",spec.id+" cleared");checks++;
+  check(selectReport.disabled&&reportStatus.textContent.startsWith("Generate"),spec.id+" reset invalidates report selection");checks++;
+  generate.events.click();clear.events.click();check(clear.disabled&&comparison.textContent==="No baseline pinned.",spec.id+" cleared");checks++;
+  check(selectReport.disabled&&report.value==="",spec.id+" baseline clearing invalidates report");checks++;
+  generate.events.click();pin.events.click();check(selectReport.disabled&&report.value==="",spec.id+" new baseline invalidates report");checks++;
+  clear.events.click();
   if(spec.id==="deployment-planner"){
    nodes["field-testedConcurrency"].value="3";
    root.events.input({target:nodes["field-testedConcurrency"]});
@@ -108,19 +119,26 @@ function runUiTests(math,initToolbox,workbench){
    nodes["field-inputRate"].value="3";
    root.events.input({target:nodes["field-inputRate"]});
    check(nodes["field-testedConcurrency"].value==="3","Price-only edit keeps measurement");checks++;
+   check(measurementNotice.textContent==="","Price-only edit does not warn");checks++;
    nodes["field-throughput"].value="81";
    root.events.input({target:nodes["field-throughput"]});
    check(nodes["field-testedConcurrency"].value==="0"&&nodes["result-concurrencyStatus"].dataset.assessment==="unverified","Changed throughput invalidates measurement");checks++;
+   check(measurementNotice.textContent.includes("Revalidate concurrency"),"Explicit invalidation notice");checks++;
+   nodes["field-testedConcurrency"].value="3";root.events.input({target:nodes["field-testedConcurrency"]});
+   check(measurementNotice.textContent==="","New measurement clears notice");checks++;
+   nodes["field-throughput"].value="82";root.events.input({target:nodes["field-throughput"]});
+   check(measurementNotice.textContent.includes("Revalidate"),"Second assumption change invalidates renewed measurement");checks++;
    check(nodes["result-verdict"].dataset.assessment==="blocked","Blocked verdict styled");checks++;
    nodes["scenario-0"].events.click();
    check(nodes["result-verdict"].dataset.assessment==="unverified","Feasible illustrative preset still requires measurement");checks++;
+   check(measurementNotice.textContent==="","Preset clears previous warning");checks++;
    reset.events.click();
   }
   const first=spec.fields[0];
   nodes["field-"+first.key].value="";
   root.events.input();
   check(notice.dataset.state==="invalid"&&spec.outputs.every(o=>nodes["result-"+o.key].textContent==="—"&&!nodes["result-"+o.key].dataset.assessment),spec.id+" invalid input must clear stale output and state");checks++;
-  check(pin.disabled&&generate.disabled&&report.value===""&&chart.rows.every((_,i)=>nodes["chart-"+i].value===0&&nodes["chart-value-"+i].textContent==="—"),spec.id+" invalid workbench cleared");checks++;
+  check(pin.disabled&&generate.disabled&&selectReport.disabled&&report.value===""&&chart.rows.every((_,i)=>nodes["chart-"+i].value===0&&nodes["chart-value-"+i].textContent==="—"),spec.id+" invalid workbench cleared");checks++;
   reset.events.click();
   check(notice.dataset.state==="valid"&&nodes["field-"+first.key].value===String(first.value),spec.id+" reset");checks++;
   if(spec.text){
@@ -190,8 +208,8 @@ function auditSite(files,specs,domain,math,workbench){
    const chart=workbench.breakdown(s.id,defaults,result);
    for(let i=0;i<workbench.presets[s.id].length;i++)pass(html.includes('id="scenario-'+i+'" disabled'),file+" preset locked");
    for(let i=0;i<chart.rows.length;i++)pass(html.includes('id="chart-'+i+'" min="0" max="100"')&&html.includes('id="chart-value-'+i+'"'),file+" chart bound");
-   for(const id of ["pin-baseline","clear-baseline","generate-report"])pass(html.includes('id="'+id+'" type="button" disabled'),file+" control locked");
-   pass(html.includes('id="report-output" readonly'),file+" readonly report");
+   for(const id of ["pin-baseline","clear-baseline","generate-report","select-report"])pass(html.includes('id="'+id+'" type="button" disabled'),file+" control locked");
+   pass(html.includes('id="report-output" readonly')&&html.includes('aria-describedby="report-status"')&&html.includes('id="report-status" class="help report-status" role="status"'),file+" accessible readonly report");
   }
  }
  pass(!/@import|url\s*\(/i.test(files["style.css"]),"CSS external dependency");
