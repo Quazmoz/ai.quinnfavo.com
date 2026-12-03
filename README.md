@@ -26,3 +26,7 @@ Run `node _tests/validate.mjs` (Node 20 or later; no install required). Tests co
 ## Release gate
 
 This branch supersedes the legacy directory; older listings remain in Git history. Do not merge obsolete directory PRs into the toolbox. Because the domain has an active/recent Safe Browsing incident, retain the existing production site until the security review is resolved or an explicit release decision is made. Verify Pages deployment, HTTP-to-HTTPS redirect, DNS/domain ownership, each calculator on desktop and mobile, actual response headers, and all Search Console samples. A successful deployment or source audit does not establish Safe Browsing clearance.
+
+## Workbench workflows
+
+All six calculators have three illustrative presets, a live resource breakdown, an in-memory A/B baseline and a copyable plain-text report with inputs, results and assumptions. Presets replace current inputs including pasted text; reset changes current inputs but preserves the pinned baseline. Reports exclude raw pasted text and clear when inputs or baseline change. No new external requests or persistence. GPU presets illustrate architecture assumptions, not verified model specifications.

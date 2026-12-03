@@ -7,6 +7,7 @@ const math=context.ToolboxMath;
 context.document={querySelector:()=>null};
 runInNewContext(read('assets/app.js'),context);
 const initToolbox=context.initToolbox;
+const workbench=context.ToolboxWorkbench;
 const specs=Object.values(math.definitions);
 function runMathTests(math,specs){
  const check=(ok,msg)=>{if(!ok)throw new Error(msg);};
@@ -71,7 +72,7 @@ function runMathTests(math,specs){
  check(math.format(0.000000001,"USD",2)!=="0 USD","Small nonzero results must not display as zero");checks++;
  return checks;
 }
-function runUiTests(math,initToolbox){
+function runUiTests(math,initToolbox,workbench){
  const check=(x,m)=>{if(!x)throw new Error(m);};
  let checks=0;
  for(const spec of Object.values(math.definitions)){
@@ -85,20 +86,33 @@ function runUiTests(math,initToolbox){
   for(const o of spec.outputs)node("result-"+o.key);
   const notice=node("calculation-notice"),reset=node("reset-tool");
   if(spec.text){node("estimate-text");node("text-count");}
+  for(let i=0;i<workbench.presets[spec.id].length;i++)node("scenario-"+i);
+  const x=workbench.defaults(spec.id),chart=workbench.breakdown(spec.id,x,math.calculate(spec.id,x));
+  chart.rows.forEach((_,i)=>{node("chart-"+i);node("chart-value-"+i);});
+  const pin=node("pin-baseline"),clear=node("clear-baseline"),comparison=node("comparison-output"),generate=node("generate-report"),report=node("report-output");
   const doc={querySelector:s=>s==="[data-tool]"?root:null,getElementById:id=>nodes[id]??null};
-  initToolbox(math,doc);
+  initToolbox(math,doc,workbench);
   check(notice.dataset.state==="valid",spec.id+" initial render");checks++;
   check(!reset.disabled&&spec.fields.every(f=>!nodes["field-"+f.key].disabled)&&(!spec.text||!nodes["estimate-text"].disabled),spec.id+" controls enabled after successful binding");checks++;
+  check(!pin.disabled&&!generate.disabled&&clear.disabled,spec.id+" enhanced controls unlocked");checks++;
+  pin.events.click();check(!clear.disabled&&comparison.textContent.includes("Change:"),spec.id+" pinned");checks++;
+  nodes["scenario-1"].events.click();const chosen=workbench.preset(spec.id,1);
+  check(spec.fields.every(f=>nodes["field-"+f.key].value===String(chosen[f.key]))&&notice.dataset.state==="valid",spec.id+" preset applied");checks++;
+  generate.events.click();check(report.value.includes("BASELINE INPUTS")&&report.value.includes("METHODOLOGY"),spec.id+" report generated");checks++;
+  reset.events.click();check(report.value===""&&comparison.textContent.includes("Change:"),spec.id+" reset keeps baseline");checks++;
+  clear.events.click();check(clear.disabled&&comparison.textContent==="No baseline pinned.",spec.id+" cleared");checks++;
   const first=spec.fields[0];
   nodes["field-"+first.key].value="";
   root.events.input();
   check(notice.dataset.state==="invalid"&&spec.outputs.every(o=>nodes["result-"+o.key].textContent==="—"),spec.id+" invalid input must clear stale output");checks++;
+  check(pin.disabled&&generate.disabled&&report.value===""&&chart.rows.every((_,i)=>nodes["chart-"+i].value===0&&nodes["chart-value-"+i].textContent==="—"),spec.id+" invalid workbench cleared");checks++;
   reset.events.click();
   check(notice.dataset.state==="valid"&&nodes["field-"+first.key].value===String(first.value),spec.id+" reset");checks++;
   if(spec.text){
    nodes["estimate-text"].value="😀ab";
    root.events.input();
    check(nodes["field-characters"].disabled&&nodes["result-textTokens"].textContent==="1 tokens",spec.id+" Unicode paste");checks++;
+   generate.events.click();check(!report.value.includes("😀ab"),"Raw text excluded");checks++;
    nodes["estimate-text"].value="x".repeat(200001);
    root.events.input();
    check(notice.dataset.state==="invalid"&&nodes["field-characters"].disabled&&spec.outputs.every(o=>nodes["result-"+o.key].textContent==="—"),"Oversize paste fails closed");checks++;
@@ -109,12 +123,12 @@ function runUiTests(math,initToolbox){
   for(const f of spec.fields)nodes["field-"+f.key].disabled=true;
   reset.disabled=true;
   delete nodes["result-"+spec.outputs[0].key];
-  initToolbox(math,doc);
+  initToolbox(math,doc,workbench);
   check(reset.disabled&&spec.fields.every(f=>nodes["field-"+f.key].disabled),spec.id+" missing binding stays locked");checks++;
  }
  return checks;
 }
-function auditSite(files,specs,domain,math){
+function auditSite(files,specs,domain,math,workbench){
  const check=(x,m)=>{if(!x)throw new Error(m);};
  let checks=0;
  const pass=(x,m)=>{check(x,m);checks++;};
@@ -155,6 +169,11 @@ function auditSite(files,specs,domain,math){
    const escape=v=>String(v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
    for(const o of s.outputs)pass(html.includes('<dd id="result-'+o.key+'">'+escape(math.format(result[o.key],o.unit,o.digits))+'</dd>'),file+" default output "+o.key);
    pass(html.includes('<div class="result first"><dt>'+escape(s.outputs[0].label)+'</dt>'),file+" primary result");
+   const chart=workbench.breakdown(s.id,defaults,result);
+   for(let i=0;i<workbench.presets[s.id].length;i++)pass(html.includes('id="scenario-'+i+'" disabled'),file+" preset locked");
+   for(let i=0;i<chart.rows.length;i++)pass(html.includes('id="chart-'+i+'" min="0" max="100"')&&html.includes('id="chart-value-'+i+'"'),file+" chart bound");
+   for(const id of ["pin-baseline","clear-baseline","generate-report"])pass(html.includes('id="'+id+'" type="button" disabled'),file+" control locked");
+   pass(html.includes('id="report-output" readonly'),file+" readonly report");
   }
  }
  pass(!/@import|url\s*\(/i.test(files["style.css"]),"CSS external dependency");
@@ -165,7 +184,17 @@ function auditSite(files,specs,domain,math){
  pass(files["robots.txt"].includes("Sitemap: "+domain+"/sitemap.xml"),"Robots sitemap");
  return checks;
 }
+function testWorkbench(math,w){
+ let count=0;function check(x,m){if(!x)throw Error(m);count++;}
+ for(const s of Object.values(math.definitions)){
+  for(let i=0;i<3;i++){const x=w.preset(s.id,i),r=math.calculate(s.id,x),b=w.breakdown(s.id,x,r),a=w.preset(s.id,0),ar=math.calculate(s.id,a),c=w.compare(s.id,ar,r);check(s.fields.every(f=>Object.hasOwn(x,f.key)),"Complete preset");check(b.rows.every(z=>Number.isFinite(z.share)&&z.share>=0&&z.share<=100&&z.value>=0),"Bounded chart");check(c.delta===r[s.outputs[0].key]-ar[s.outputs[0].key],"Delta");check(w.report(s.id,{values:x,result:r},{values:a,result:ar}).includes(s.formula),"Report formula");x[s.fields[0].key]=-1;check(w.preset(s.id,i)[s.fields[0].key]>=0,"Independent preset");}
+  let rejected=false;try{w.preset(s.id,99)}catch{rejected=true}check(rejected,"Unknown preset rejected");
+ }
+ const x=w.preset("inference-cost",0);x.requests=0;const r=math.calculate("inference-cost",x);check(w.breakdown("inference-cost",x,r).rows.every(z=>z.share===0),"Zero scale");check(w.compare("inference-cost",r,r).percent===null,"Zero baseline");
+ return count;
+}
 const files=Object.fromEntries(['index.html','404.html','style.css','favicon.svg','assets/calculators.js','assets/app.js','robots.txt','sitemap.xml',...specs.map(s=>'tools/'+s.id+'/index.html')].map(p=>[p,read(p)]));
 console.log('Math checks:',runMathTests(math,specs));
-console.log('UI adapter checks (DOM stub):',runUiTests(math,initToolbox));
-console.log('Static site checks:',auditSite(files,specs,'https://ai.quinnfavo.com',math));
+console.log('UI adapter checks (DOM stub):',runUiTests(math,initToolbox,workbench));
+console.log('Workbench checks:',testWorkbench(math,workbench));
+console.log('Static site checks:',auditSite(files,specs,'https://ai.quinnfavo.com',math,workbench));

@@ -1,6 +1,7 @@
 "use strict";
-function initToolbox(math,doc){
+function initToolbox(math,doc,workbench){
  "use strict";
+ workbench=workbench||globalThis.ToolboxWorkbench;
  const root=doc.querySelector("[data-tool]");
  if(!root)return;
  const id=root.dataset.tool;
@@ -13,6 +14,27 @@ function initToolbox(math,doc){
  const count=doc.getElementById("text-count");
  const reset=doc.getElementById("reset-tool");
  const manual=fields.get("characters");
+ const scenario=workbench&&Object.hasOwn(workbench.presets,id)?workbench.presets[id].map((_,i)=>doc.getElementById("scenario-"+i)):[];
+ const pin=doc.getElementById("pin-baseline"),clear=doc.getElementById("clear-baseline"),compare=doc.getElementById("comparison-output"),generate=doc.getElementById("generate-report"),report=doc.getElementById("report-output");
+ const preview=workbench?workbench.breakdown(id,workbench.defaults(id),math.calculate(id,workbench.defaults(id))):null;
+ const meters=preview?preview.rows.map((_,i)=>doc.getElementById("chart-"+i)):[],labels=preview?preview.rows.map((_,i)=>doc.getElementById("chart-value-"+i)):[];
+ const enhanced=Boolean(workbench&&preview&&scenario.length&&[...scenario,...meters,...labels,pin,clear,compare,generate,report].every(Boolean));
+ let current=null,baseline=null;
+ function renderComparison(){
+  if(!enhanced)return;
+  clear.disabled=!baseline;
+  if(!baseline){compare.textContent="No baseline pinned.";return;}
+  if(!current){compare.textContent="Baseline retained. Enter valid inputs to compare.";return;}
+  const c=workbench.compare(id,baseline.result,current.result);
+  compare.textContent=c.label+": "+math.format(c.before,c.unit,c.digits)+" → "+math.format(c.after,c.unit,c.digits)+" | Change: "+(c.delta>0?"+":"")+math.format(c.delta,c.unit,c.digits)+(c.percent===null?" (percentage unavailable)":" ("+(c.percent>0?"+":"")+math.format(c.percent,"%",2)+")");
+ }
+ function renderWorkbench(){
+  if(!enhanced)return;
+  pin.disabled=!current;generate.disabled=!current;report.value="";
+  const chart=current?workbench.breakdown(id,current.values,current.result):null;
+  meters.forEach((node,i)=>{node.value=chart?chart.rows[i].share:0;labels[i].textContent=chart?math.format(chart.rows[i].value,chart.unit,3):"—";});
+  renderComparison();
+ }
  if(!notice||!reset||[...fields.values(),...outputs.values()].some(node=>!node)||Boolean(text)!==Boolean(spec.text)||(text&&(!manual||!count)))return;
  function readAndRender(){
   try{
@@ -30,6 +52,7 @@ function initToolbox(math,doc){
     values[key]=input.valueAsNumber;
    }
    const result=math.calculate(id,values);
+   current={values:{...values},result};
    for(const o of spec.outputs)outputs.get(o.key).textContent=math.format(result[o.key],o.unit,o.digits);
    notice.textContent="Estimates updated. Review assumptions and limitations below.";
    notice.dataset.state="valid";
@@ -37,13 +60,21 @@ function initToolbox(math,doc){
    for(const node of outputs.values())node.textContent="—";
    notice.textContent=err instanceof Error?err.message:"Unable to calculate. Check the inputs.";
    notice.dataset.state="invalid";
+   current=null;
   }
+  renderWorkbench();
  }
  // Fail closed: the static HTML starts disabled until all required bindings exist.
  for(const node of fields.values())node.disabled=false;
  if(text)text.disabled=false;
  reset.disabled=false;
- root.addEventListener("input",readAndRender);
+ root.addEventListener("input",event=>{if(event&&event.target===report)return;readAndRender();});
+ if(enhanced){
+  scenario.forEach((button,i)=>{button.disabled=false;button.addEventListener("click",()=>{const values=workbench.preset(id,i);for(const [key,node] of fields)node.value=String(values[key]);if(text)text.value="";readAndRender();});});
+  pin.addEventListener("click",()=>{if(!current)return;baseline={values:{...current.values},result:{...current.result}};report.value="";renderComparison();});
+  clear.addEventListener("click",()=>{baseline=null;report.value="";renderComparison();});
+  generate.addEventListener("click",()=>{if(current)report.value=workbench.report(id,current,baseline);});
+ }
  reset.addEventListener("click",()=>{
   for(const f of spec.fields)fields.get(f.key).value=String(f.value);
   if(text)text.value="";

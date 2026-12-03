@@ -850,3 +850,192 @@ function createMath(specs){
  return Object.freeze({calculate,format,definitions});
 }
 globalThis.ToolboxMath = createMath(toolboxSpecs);
+
+function createWorkbench(math,presets){
+ function defaults(id){return Object.fromEntries(math.definitions[id].fields.map(f=>[f.key,f.value]));}
+ function preset(id,index){if(!Object.hasOwn(presets,id)||!Number.isInteger(index)||index<0||index>=presets[id].length)throw Error("Unknown scenario.");const x={...defaults(id),...presets[id][index][1]};math.calculate(id,x);return x;}
+ function breakdown(id,x,r){
+  let rows,unit,scale,title;
+  switch(id){
+   case "inference-cost":rows=[["Uncached input",r.uncachedCost],["Cached input",r.cachedCost],["Output",r.outputCost]];unit="USD";scale=r.monthly;title="Monthly cost composition";break;
+   case "token-context":rows=[["Text",r.textTokens],["Other input",x.otherTokens],["Output reserve",x.outputReserve],["Safety margin",Math.ceil(x.context*x.margin/100)],["Unused",Math.max(0,r.remaining)]];unit="tokens";scale=Math.max(x.context,r.reserved);title="Context allocation";break;
+   case "rag-storage":rows=[["Embeddings",r.vectors],["Metadata / text",r.payload],["Index overhead",(r.vectors+r.payload)*x.overhead/100]];unit="GB";scale=r.oneCopy;title="Storage per primary copy";break;
+   case "gpu-memory":rows=[["Weights",r.weights],["KV cache",r.kv],["Runtime reserve",x.reserve],["Headroom",Math.max(0,r.remaining)]];unit="GiB";scale=Math.max(r.total,x.available);title="Estimated memory allocation";break;
+   case "quantization":rows=[["Baseline weights",r.baselineSize],["Target weights",r.targetSize]];unit="GiB";scale=Math.max(r.baselineSize,r.targetSize);title="Weight size comparison";break;
+   case "cloud-local-cost":rows=[["Cloud API",r.cloud],["Local projected",r.local]];unit="USD";scale=Math.max(r.cloud,r.local);title="Projected monthly cost";break;
+   default:throw Error("Unknown breakdown.");
+  }
+  return {title,unit,scale,rows:rows.map(([label,value])=>({label,value,share:scale>0?Math.max(0,Math.min(100,100*(value/scale))):0}))};
+ }
+ function compare(id,a,b){const o=math.definitions[id].outputs[0],before=a[o.key],after=b[o.key],delta=after-before;const percent=before===0?null:100*(delta/Math.abs(before));return {label:o.label,before,after,delta,percent:Number.isFinite(percent)?percent:null,unit:o.unit,digits:o.digits};}
+ function report(id,current,baseline){const s=math.definitions[id];const lines=["AI ENGINEERING TOOLBOX",s.name,"https://ai.quinnfavo.com/tools/"+id+"/"];function append(name,entry){lines.push("",name+" INPUTS",...s.fields.map(f=>f.label+": "+String(entry.values[f.key])+" "+f.unit),"",name+" RESULTS",...s.outputs.map(o=>o.label+": "+math.format(entry.result[o.key],o.unit,o.digits)));}append("CURRENT",current);if(baseline){append("BASELINE",baseline);const c=compare(id,baseline.result,current.result);lines.push("","Primary result change: "+math.format(c.delta,c.unit,c.digits)+(c.percent===null?" (percentage unavailable)":" ("+math.format(c.percent,"%",2)+")"));}lines.push("","METHODOLOGY",s.formula,"","LIMITATIONS",s.limits,"","Illustrative estimate; validate with measured workloads. Raw pasted text is not included.");return lines.join("\n");}
+ return Object.freeze({defaults,preset,breakdown,compare,report,presets});
+}
+globalThis.ToolboxWorkbench=createWorkbench(globalThis.ToolboxMath,{
+  "inference-cost": [
+    [
+      "Prototype",
+      {
+        "requests": 1000,
+        "input": 800,
+        "cached": 0,
+        "out": 300
+      }
+    ],
+    [
+      "Production API",
+      {
+        "requests": 100000,
+        "input": 2500,
+        "cached": 1000,
+        "out": 700
+      }
+    ],
+    [
+      "Agent workload",
+      {
+        "requests": 50000,
+        "input": 12000,
+        "cached": 6000,
+        "out": 2000
+      }
+    ]
+  ],
+  "token-context": [
+    [
+      "Short chat",
+      {
+        "characters": 4000,
+        "otherTokens": 1000,
+        "context": 8192,
+        "outputReserve": 1024
+      }
+    ],
+    [
+      "RAG assistant",
+      {
+        "characters": 24000,
+        "otherTokens": 4000,
+        "context": 32768,
+        "outputReserve": 4096
+      }
+    ],
+    [
+      "Long document",
+      {
+        "characters": 240000,
+        "otherTokens": 8000,
+        "context": 131072,
+        "outputReserve": 8192
+      }
+    ]
+  ],
+  "rag-storage": [
+    [
+      "Small knowledge base",
+      {
+        "corpus": 1000000,
+        "dimensions": 768,
+        "copies": 1
+      }
+    ],
+    [
+      "Enterprise search",
+      {
+        "corpus": 100000000,
+        "dimensions": 1536,
+        "copies": 3
+      }
+    ],
+    [
+      "Compact embeddings",
+      {
+        "chunk": 1024,
+        "overlap": 128,
+        "dimensions": 384,
+        "bytes": 2
+      }
+    ]
+  ],
+  "gpu-memory": [
+    [
+      "8B / 16 GiB",
+      {
+        "parameters": 8,
+        "layers": 32,
+        "available": 16
+      }
+    ],
+    [
+      "32B / 24 GiB",
+      {
+        "parameters": 32,
+        "layers": 64,
+        "available": 24
+      }
+    ],
+    [
+      "70B / 48 GiB",
+      {
+        "parameters": 70,
+        "layers": 80,
+        "available": 48
+      }
+    ]
+  ],
+  "quantization": [
+    [
+      "8B / 4-bit",
+      {
+        "parameters": 8,
+        "target": 4
+      }
+    ],
+    [
+      "32B / 8-bit",
+      {
+        "parameters": 32,
+        "target": 8
+      }
+    ],
+    [
+      "70B / 4-bit",
+      {
+        "parameters": 70,
+        "target": 4
+      }
+    ]
+  ],
+  "cloud-local-cost": [
+    [
+      "Developer laptop",
+      {
+        "demand": 10,
+        "hardware": 1000,
+        "throughput": 25,
+        "watts": 80,
+        "hours": 120
+      }
+    ],
+    [
+      "Workstation",
+      {
+        "demand": 100,
+        "hardware": 2500,
+        "throughput": 100,
+        "watts": 300,
+        "hours": 720
+      }
+    ],
+    [
+      "Inference server",
+      {
+        "demand": 1000,
+        "hardware": 10000,
+        "throughput": 1000,
+        "watts": 1000,
+        "hours": 720
+      }
+    ]
+  ]
+});
