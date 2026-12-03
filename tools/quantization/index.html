@@ -4,19 +4,20 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090b15">
   <meta name="google-site-verification" content="6FYKVz6JIrB1UW48A30uwGABOLPnm5QZPvmaAFrp4eY" />
   <meta name="description" content="Compare theoretical model weight sizes across bit depths and estimate storage savings versus a baseline.">
   <meta name="referrer" content="no-referrer">
   <link rel="canonical" href="https://ai.quinnfavo.com/tools/quantization/">
   <title>LLM Quantization Calculator | AI Engineering Toolbox</title>
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg">
   <link rel="stylesheet" href="/style.css">
   <script defer src="/assets/calculators.js"></script>
   <script defer src="/assets/app.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="site-header"><div class="shell header-inner"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">AI</span><span class="brand-text">Engineering <strong>Toolbox</strong></span></a><nav aria-label="Main navigation"><a href="/tools/deployment-planner/">Deployment planner</a><a href="/#tools">All tools</a><a href="/#methodology">Methodology</a></nav></div></header>
+<header class="site-header"><div class="shell header-inner"><a class="brand" href="/"><img class="brand-mark" src="/favicon.svg" width="48" height="48" alt=""><span class="brand-text"><strong>AI Engineering Toolbox</strong><span class="brand-byline">Quinn Favo / AI lab</span></span></a><nav class="primary-nav" aria-label="Main navigation"><a href="/#tools">All tools</a><a href="/#methodology">Methodology</a><a class="nav-planner" href="/tools/deployment-planner/">Deployment planner <span aria-hidden="true">↗</span></a></nav></div></header>
 <main id="main" tabindex="-1" class="shell tool-page">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Toolbox</a><span aria-hidden="true">/</span><span aria-current="page">Quantization</span></nav>
 <section class="tool-heading"><p class="eyebrow">Workbench 05 / 07 · OPTIMIZATION</p><h1>LLM Quantization Calculator</h1><p class="lead">Compare effective weight sizes without confusing file size with full inference memory.</p></section>

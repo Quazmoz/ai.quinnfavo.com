@@ -151,7 +151,9 @@ function auditSite(files,specs,domain,math,workbench){
  pass(htmlFiles.length===9,"Expected homepage, seven tools and 404");
  for(const file of htmlFiles){
   const html=files[file],tool=file.startsWith("tools/");
-  pass(!/<(?:iframe|frame|object|embed|form|base|video|audio|img|svg|source)\b/i.test(html),file+" unsafe element");
+  const brandImage='<img class="brand-mark" src="/favicon.svg" width="48" height="48" alt="">';
+  pass(html.split(brandImage).length===2,file+" exactly one local brand image");
+  pass(!/<(?:iframe|frame|object|embed|form|base|video|audio|img|svg|source)\b/i.test(html.replace(brandImage,"")),file+" unsafe element");
   pass(!/\son[a-z]+\s*=|\sstyle\s*=|javascript:|data:|http-equiv\s*=\s*["']refresh/i.test(html),file+" unsafe attribute");
   pass((html.match(/<h1\b/g)||[]).length===1&&html.includes('name="google-site-verification"')&&html.includes('name="description"'),file+" SEO tags");
   const policy=html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/);
@@ -287,3 +289,25 @@ function auditNavigation(files) {
  return count;
 }
 console.log("Navigation and semantic checks:",auditNavigation(files));
+
+function auditBrand(files){
+ let count=0;
+ const check=(ok,message)=>{if(!ok)throw Error(message);count++;};
+ const paths=Object.keys(files).filter(path=>path.endsWith(".html"));
+ const brand='<a class="brand" href="/"><img class="brand-mark" src="/favicon.svg" width="48" height="48" alt=""><span class="brand-text"><strong>AI Engineering Toolbox</strong><span class="brand-byline">Quinn Favo / AI lab</span></span></a>';
+ for(const path of paths){
+  const html=files[path];
+  check(html.includes(brand),path+" shared wordmark and decorative local image");
+  check(html.includes('<link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg">'),path+" scalable favicon");
+  check(html.includes('<meta name="theme-color" content="#090b15">'),path+" theme color");
+  check(html.includes('<nav class="primary-nav" aria-label="Main navigation">'),path+" primary navigation");
+  check(html.includes('class="nav-planner" href="/tools/deployment-planner/"'+(path==="tools/deployment-planner/index.html"?' aria-current="page"':"")+'>'),path+" planner navigation state");
+ }
+ const icon=files["favicon.svg"];
+ check(icon.includes('viewBox="0 0 64 64"')&&!/<(?:text|style|script|image|use|foreignObject)\b/i.test(icon),"Font-independent favicon");
+ check(!/https?:\/\//i.test(icon.replace('http://www.w3.org/2000/svg','')),"No external favicon resources");
+ for(const name of ["weights","kv","runtime","free"])check(files["index.html"].includes('class="legend-'+name+'"')&&files["style.css"].includes('.legend-'+name+'{'),"Memory legend "+name);
+ check(files["style.css"].includes(".header-inner .primary-nav{flex-basis:100%}"),"Responsive header navigation");
+ return count;
+}
+console.log("Brand and header checks:",auditBrand(files));
