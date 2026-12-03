@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="google-site-verification" content="6FYKVz6JIrB1UW48A30uwGABOLPnm5QZPvmaAFrp4eY" />
+  <meta name="description" content="Estimate vector database storage from corpus tokens, chunk overlap, embedding dimensions, precision and replication.">
+  <meta name="referrer" content="no-referrer">
+  <link rel="canonical" href="https://ai.quinnfavo.com/tools/rag-storage/">
+  <title>RAG Storage Calculator | AI Engineering Toolbox</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/assets/calculators.js"></script>
+  <script defer src="/assets/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="shell header-inner"><a class="brand" href="/">AI<span> / </span>Engineering Toolbox</a><nav aria-label="Main navigation"><a href="/#tools">All tools</a><a href="/#methodology">Methodology</a></nav></div></header>
+<main id="main" class="shell tool-page">
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Toolbox</a><span aria-hidden="true">/</span><span aria-current="page">RAG storage</span></nav>
+<section class="tool-heading"><p class="eyebrow">Calculator 03 / 06</p><h1>RAG Storage Calculator</h1><p class="lead">Model a single continuous corpus for a first-order storage estimate, then adjust overhead for the chosen database and index.</p></section>
+<div class="workspace" data-tool="rag-storage">
+<section class="panel inputs" aria-labelledby="inputs-title"><div class="panel-heading"><h2 id="inputs-title">Inputs</h2><button id="reset-tool" type="button">Reset defaults</button></div><p class="muted">Edit the example values. Results update automatically.</p>
+
+<div class="field"><label for="field-corpus">Corpus tokens <span class="unit">tokens</span></label><input id="field-corpus" type="number" inputmode="numeric" min="0" max="1000000000000" step="1" value="10000000" aria-describedby="help-corpus" required autocomplete="off"><p id="help-corpus" class="help">Total source tokens before chunking.</p></div>
+<div class="field"><label for="field-chunk">Chunk size <span class="unit">tokens</span></label><input id="field-chunk" type="number" inputmode="numeric" min="1" max="10000000" step="1" value="512" aria-describedby="help-chunk" required autocomplete="off"><p id="help-chunk" class="help">Maximum tokens per chunk.</p></div>
+<div class="field"><label for="field-overlap">Chunk overlap <span class="unit">tokens</span></label><input id="field-overlap" type="number" inputmode="numeric" min="0" max="10000000" step="1" value="64" aria-describedby="help-overlap" required autocomplete="off"><p id="help-overlap" class="help">Must be smaller than chunk size.</p></div>
+<div class="field"><label for="field-dimensions">Embedding dimensions <span class="unit">dimensions</span></label><input id="field-dimensions" type="number" inputmode="numeric" min="1" max="65536" step="1" value="1536" aria-describedby="help-dimensions" required autocomplete="off"><p id="help-dimensions" class="help">Use the actual embedding model's output width.</p></div>
+<div class="field"><label for="field-bytes">Bytes per vector element <span class="unit">bytes</span></label><input id="field-bytes" type="number" inputmode="decimal" min="0.125" max="8" step="any" value="4" aria-describedby="help-bytes" required autocomplete="off"><p id="help-bytes" class="help">4 = FP32; 2 = FP16; 1 = int8. Packed formats are approximate.</p></div>
+<div class="field"><label for="field-metadata">Metadata and stored text per chunk <span class="unit">bytes</span></label><input id="field-metadata" type="number" inputmode="numeric" min="0" max="1000000000" step="1" value="1024" aria-describedby="help-metadata" required autocomplete="off"><p id="help-metadata" class="help">Average metadata plus any chunk text stored with each vector.</p></div>
+<div class="field"><label for="field-overhead">Additional index and storage overhead <span class="unit">%</span></label><input id="field-overhead" type="number" inputmode="decimal" min="0" max="1000" step="any" value="30" aria-describedby="help-overhead" required autocomplete="off"><p id="help-overhead" class="help">Percentage of vectors plus metadata; benchmark your database.</p></div>
+<div class="field"><label for="field-copies">Total stored copies <span class="unit">copies</span></label><input id="field-copies" type="number" inputmode="numeric" min="1" max="100" step="1" value="2" aria-describedby="help-copies" required autocomplete="off"><p id="help-copies" class="help">Includes the primary and replicas.</p></div></section>
+<section class="panel results" aria-labelledby="results-title"><h2 id="results-title">Estimated results</h2><p id="calculation-notice" class="notice" role="status" aria-live="polite">Example results for the default inputs.</p><dl class="result-grid"><div class="result first"><dt>Estimated chunks</dt><dd id="result-chunks">22,322 chunks</dd></div>
+<div class="result"><dt>Raw vector storage</dt><dd id="result-vectors">0.137 GB</dd></div>
+<div class="result"><dt>Metadata and text</dt><dd id="result-payload">0.023 GB</dd></div>
+<div class="result"><dt>Storage per copy</dt><dd id="result-oneCopy">0.208 GB</dd></div>
+<div class="result"><dt>Total replicated storage</dt><dd id="result-total">0.416 GB</dd></div></dl><noscript><p>JavaScript is disabled. The example results are static and will not update when inputs change.</p></noscript></section>
+</div>
+<section class="section method"><h2>Calculation methodology</h2><p>For N &gt; 0, chunks = 1 + ceil(max(0, N − chunk size) / (chunk size − overlap)); empty corpus = 0. Raw vector bytes = chunks × dimensions × bytes per element. Total = (vector bytes + metadata bytes) × (1 + overhead / 100) × copies. 1 GB = 10⁹ bytes.</p><h3>Assumptions and limitations</h3><p>Real per-document chunk boundaries, deduplication, sparse vectors, HNSW settings, write-ahead logs, backups and compression can materially change storage. This is not a billing quote.</p></section>
+<section class="section"><h2>Related AI engineering calculators</h2><div class="related"><a href="/tools/inference-cost/">LLM Inference Cost Calculator</a>
+<a href="/tools/token-context/">Token and Context Budget Estimator</a>
+<a href="/tools/gpu-memory/">GPU Memory Estimator</a>
+<a href="/tools/quantization/">LLM Quantization Calculator</a>
+<a href="/tools/cloud-local-cost/">Cloud vs Local Inference Cost Calculator</a></div></section>
+</main>
+<footer class="shell"><p><strong>AI Engineering Toolbox</strong> · Independent engineering resource by Quinn Favo.</p><p>All calculations run in your browser. No account, analytics, cookies, API keys or external requests are required by these tools. The hosting provider may process ordinary HTTP request logs.</p><p>Illustrative engineering estimates, not provider quotes or compatibility guarantees.</p><a href="/">All tools</a></footer>
+</body>
+</html>

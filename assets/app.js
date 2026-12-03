@@ -1,0 +1,48 @@
+"use strict";
+function initToolbox(math,doc){
+ "use strict";
+ const root=doc.querySelector("[data-tool]");
+ if(!root)return;
+ const id=root.dataset.tool;
+ const spec=math.definitions[id];
+ if(!spec)return;
+ const fields=new Map(spec.fields.map(f=>[f.key,doc.getElementById("field-"+f.key)]));
+ const outputs=new Map(spec.outputs.map(o=>[o.key,doc.getElementById("result-"+o.key)]));
+ const notice=doc.getElementById("calculation-notice");
+ const text=doc.getElementById("estimate-text");
+ const count=doc.getElementById("text-count");
+ const reset=doc.getElementById("reset-tool");
+ const manual=fields.get("characters");
+ function readAndRender(){
+  try{
+   if(text){
+    if(text.value.length>200000)throw new Error("Pasted text exceeds the 200,000 UTF-16 code-unit limit.");
+    const used=text.value.length>0;
+    manual.disabled=used;
+    const chars=used?Array.from(text.value).length:0;
+    count.textContent=used?math.format(chars,"characters",0)+" in pasted text; manual count is ignored.":"Manual character count is active.";
+   }
+   const values=Object.create(null);
+   for(const [key,input] of fields){
+    if(key==="characters"&&text&&text.value.length){values[key]=Array.from(text.value).length;continue;}
+    values[key]=input.valueAsNumber;
+   }
+   const result=math.calculate(id,values);
+   for(const o of spec.outputs)outputs.get(o.key).textContent=math.format(result[o.key],o.unit,o.digits);
+   notice.textContent="Estimates updated. Review assumptions and limitations below.";
+   notice.dataset.state="valid";
+  }catch(err){
+   for(const node of outputs.values())node.textContent="—";
+   notice.textContent=err instanceof Error?err.message:"Unable to calculate. Check the inputs.";
+   notice.dataset.state="invalid";
+  }
+ }
+ root.addEventListener("input",readAndRender);
+ reset.addEventListener("click",()=>{
+  for(const f of spec.fields)fields.get(f.key).value=String(f.value);
+  if(text)text.value="";
+  readAndRender();
+ });
+ readAndRender();
+}
+initToolbox(globalThis.ToolboxMath, document);

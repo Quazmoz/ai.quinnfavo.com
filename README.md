@@ -1,21 +1,28 @@
-# AI Tools Directory
+# AI Engineering Toolbox
 
-Independent informational directory published at https://ai.quinnfavo.com/ via GitHub Pages.
+Six free, static calculators for AI developers. Hosted on GitHub Pages at https://ai.quinnfavo.com/.
 
-## Security and editorial policy
+## Tools
 
-The page uses static HTML, local CSS and a local SVG. No JavaScript, external images, forms, advertisements, tracking, or automatic redirects are required. The meta CSP restricts resource loading; it cannot enforce response-header-only directives such as frame-ancestors or HSTS.
+- LLM Inference Cost Calculator — /tools/inference-cost/
+- Token and Context Budget Estimator — /tools/token-context/
+- RAG Storage Calculator — /tools/rag-storage/
+- GPU Memory Estimator — /tools/gpu-memory/
+- LLM Quantization Calculator — /tools/quantization/
+- Cloud vs Local Inference Cost Calculator — /tools/cloud-local-cost/
 
-Only reviewed official provider landing pages may be linked. Display their hostnames and use direct HTTPS links without tracking parameters. Confirm the destination and any redirects, reputation, ownership, and current terms before adding or restoring entries. Do not promise free access or publish unverified usage figures. Older listings remain available in Git history for editorial review; do not restore them wholesale.
+## Architecture
 
-## Validation
+Every tool is a separate static, indexable HTML page with pre-rendered example results, shared local CSS and two dependency-free JavaScript files. The calculators accept bounded numeric inputs, validate cross-field constraints, and render outputs through textContent. No accounts, external APIs, analytics, local storage, or database. The optional text estimator never transmits or persists pasted text. Example values are illustrative, not current provider pricing. All pages show formulas, units and limitations.
 
-Run `node _tests/validate.mjs` before publishing. The checks guard the static resource and reviewed-link contract; they are not a malware scanner or a substitute for live browser and DNS checks.
+The math and input definitions live in `assets/calculators.js`; the browser adapter lives in `assets/app.js`. The HTML pages contain matching field IDs, constraints and default examples. When updating formulas or defaults, update the relevant HTML and regression fixtures together. Keep all application assets same-origin; never reintroduce unreviewed third-party links or resources. Meta CSP cannot enforce response-header-only protections such as HSTS or frame-ancestors.
 
-## Incident recovery checklist
+## Local development
 
-- Verify GitHub Pages custom-domain ownership, DNS records and Enforce HTTPS in repository/account settings; avoid dangling and wildcard records.
-- Verify that the deployed commit matches the reviewed source. Inspect HTTP and HTTPS responses, redirects, unexpected routes and browser network traffic on desktop and mobile.
-- Review account access, recent changes and DNS/hosting audit logs. Rotate credentials if compromise is suspected or confirmed.
-- Inspect all samples in Google Search Console Security Issues. Request review only after production content is verified and all affected URLs have been addressed.
-- Do not treat robots.txt, canonical URLs or a successful Pages build as evidence that Safe Browsing has cleared the warning.
+Use a static HTTP server from the repository root, for example `python3 -m http.server 8000`, then open `http://localhost:8000/`. Root-relative paths assume the custom-domain deployment root.
+
+Run `node _tests/validate.mjs` (Node 20 or later; no install required). Tests cover formula fixtures, invalid and boundary inputs, a DOM-stub adapter, metadata, routes, resource loading and the CSP. These are not browser E2E tests or a substitute for runtime/security review.
+
+## Release gate
+
+This branch supersedes the legacy directory; older listings remain in Git history. Do not merge obsolete directory PRs into the toolbox. Because the domain has an active/recent Safe Browsing incident, retain the existing production site until the security review is resolved or an explicit release decision is made. Verify Pages deployment, HTTP-to-HTTPS redirect, DNS/domain ownership, each calculator on desktop and mobile, actual response headers, and all Search Console samples. A successful deployment or source audit does not establish Safe Browsing clearance.
