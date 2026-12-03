@@ -60,11 +60,14 @@ function runMathTests(math,specs){
  near(calc("cloud-local-cost",{demand:3.6,throughput:1000,watts:1000,electricity:1}).requiredHours,1,"Throughput hours");
  near(calc("cloud-local-cost",{demand:3.6,throughput:1000,watts:1000,electricity:1}).energy,1,"Energy");
  eq(calc("cloud-local-cost",{hours:0}).status,"Insufficient local capacity","No capacity");
- eq(calc("cloud-local-cost",{demand:0.36,throughput:100,hours:1,hardware:0,other:0,watts:0,cloudRate:0}).status,"Projected costs are equal to the nearest cent","Exact capacity and zero costs");
+ eq(calc("cloud-local-cost",{demand:0.36,throughput:100,hours:1,hardware:0,other:0,watts:0,cloudRate:0}).status,"Projected costs differ by less than half a cent","Exact capacity and zero costs");
  eq(calc("cloud-local-cost",{demand:0.3600001,throughput:100,hours:1}).status,"Insufficient local capacity","Just over capacity");
  eq(calc("cloud-local-cost",{cloudRate:0}).breakEven,null,"No break even");
  near(calc("cloud-local-cost",{demand:0,hardware:0,other:0}).local,0,"Zero fixed and demand");
  near(calc("cloud-local-cost",{hardware:120,months:12,other:0,watts:0,cloudRate:2}).breakEven,5,"Break-even volume");
+ eq(calc("cloud-local-cost",{hardware:120,months:12,other:0,watts:0,cloudRate:2,throughput:100,hours:1}).breakEvenStatus,"Beyond local monthly capacity","Infeasible break-even");
+ eq(calc("cloud-local-cost",{hardware:0,other:0,watts:0,cloudRate:0}).breakEvenStatus,"Equal at all workloads","Equal slopes and zero fixed cost");
+ eq(calc("cloud-local-cost",{hardware:120,months:12,other:0,watts:0,cloudRate:0}).breakEvenStatus,"No positive savings threshold","Equal slopes and nonzero fixed cost");
  check(math.format(0.000000001,"USD",2)!=="0 USD","Small nonzero results must not display as zero");checks++;
  return checks;
 }
@@ -74,7 +77,7 @@ function runUiTests(math,initToolbox){
  for(const spec of Object.values(math.definitions)){
   const nodes=Object.create(null);
   const node=(id,val="")=>{
-   const n={value:String(val),textContent:"",dataset:{},disabled:false,events:{},addEventListener(event,fn){this.events[event]=fn;},get valueAsNumber(){return this.value.trim()===""?NaN:Number(this.value);}};
+   const n={value:String(val),textContent:"",dataset:{},disabled:true,events:{},addEventListener(event,fn){this.events[event]=fn;},get valueAsNumber(){return this.value.trim()===""?NaN:Number(this.value);}};
    nodes[id]=n;return n;
   };
   const root=node("root");root.dataset.tool=spec.id;
@@ -85,6 +88,7 @@ function runUiTests(math,initToolbox){
   const doc={querySelector:s=>s==="[data-tool]"?root:null,getElementById:id=>nodes[id]??null};
   initToolbox(math,doc);
   check(notice.dataset.state==="valid",spec.id+" initial render");checks++;
+  check(!reset.disabled&&spec.fields.every(f=>!nodes["field-"+f.key].disabled)&&(!spec.text||!nodes["estimate-text"].disabled),spec.id+" controls enabled after successful binding");checks++;
   const first=spec.fields[0];
   nodes["field-"+first.key].value="";
   root.events.input();
@@ -95,10 +99,18 @@ function runUiTests(math,initToolbox){
    nodes["estimate-text"].value="😀ab";
    root.events.input();
    check(nodes["field-characters"].disabled&&nodes["result-textTokens"].textContent==="1 tokens",spec.id+" Unicode paste");checks++;
+   nodes["estimate-text"].value="x".repeat(200001);
+   root.events.input();
+   check(notice.dataset.state==="invalid"&&nodes["field-characters"].disabled&&spec.outputs.every(o=>nodes["result-"+o.key].textContent==="—"),"Oversize paste fails closed");checks++;
    nodes["estimate-text"].value="";
    root.events.input();
    check(!nodes["field-characters"].disabled, spec.id+" manual count restored");checks++;
   }
+  for(const f of spec.fields)nodes["field-"+f.key].disabled=true;
+  reset.disabled=true;
+  delete nodes["result-"+spec.outputs[0].key];
+  initToolbox(math,doc);
+  check(reset.disabled&&spec.fields.every(f=>nodes["field-"+f.key].disabled),spec.id+" missing binding stays locked");checks++;
  }
  return checks;
 }
@@ -134,8 +146,10 @@ function auditSite(files,specs,domain,math){
    for(const f of s.fields){
     const markup=html.match(new RegExp('<input id="field-'+f.key+'"[^>]*>'));
     pass(markup&&html.includes('for="field-'+f.key+'"'),file+" input "+f.key);
-    pass(markup[0].includes('min="'+f.min+'"')&&markup[0].includes('max="'+f.max+'"')&&markup[0].includes('step="'+(f.integer?1:"any")+'"')&&markup[0].includes('value="'+f.value+'"'),file+" input constraint/default "+f.key);
+    pass(markup[0].includes('min="'+f.min+'"')&&markup[0].includes('max="'+f.max+'"')&&markup[0].includes('step="'+(f.integer?1:"any")+'"')&&markup[0].includes('value="'+f.value+'"')&&/\sdisabled>$/.test(markup[0]),file+" input constraint/default/locked "+f.key);
    }
+   pass(html.includes('<button id="reset-tool" type="button" disabled>'),file+" reset initially locked");
+   if(s.text)pass(/<textarea id="estimate-text"[^>]*\sdisabled>/.test(html),file+" paste initially locked");
    const defaults=Object.fromEntries(s.fields.map(f=>[f.key,f.value]));
    const result=math.calculate(s.id,defaults);
    const escape=v=>String(v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");

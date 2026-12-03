@@ -764,6 +764,12 @@ const toolboxSpecs = [
         "digits": 3
       },
       {
+        "key": "breakEvenStatus",
+        "label": "Break-even feasibility",
+        "unit": "",
+        "digits": 2
+      },
+      {
         "key": "status",
         "label": "Capacity and cost assessment",
         "unit": "",
@@ -771,7 +777,7 @@ const toolboxSpecs = [
       }
     ],
     "formula": "Required hours = demand × 10⁶ / (throughput × 3600). Local cost = hardware / months + other monthly costs + required hours × watts / 1000 × electricity. Break-even demand = monthly fixed cost / (cloud rate − local energy cost per million tokens), when the denominator is positive. Capacity = throughput × available hours × 3600 / 10⁶.",
-    "limits": "Local cost is a projection even if demand exceeds capacity; in that case it is not an achievable deployment plan. Excludes financing, taxes, redundancy, idle energy unless included above, and differences in quality or service levels."
+    "limits": "Local cost is a projection even if demand exceeds capacity; in that case it is not an achievable deployment plan. Break-even above monthly local capacity is not attainable without more capacity. When fixed cost is zero and the rates are equal, every feasible workload has equal cost. Excludes financing, taxes, redundancy, idle energy unless included above, and differences in quality or service levels."
   }
 ];
 function createMath(specs){
@@ -825,8 +831,9 @@ function createMath(specs){
     const savingRate=x.cloudRate-hourly*million/x.throughput/3600;
     const breakEven=savingRate>0?fixed/savingRate:null;
     const capacityTolerance=Number.EPSILON*8*Math.max(Math.abs(x.demand),Math.abs(capacity));
-    const status=x.demand-capacity>capacityTolerance?"Insufficient local capacity":Math.abs(difference)<0.005?"Projected costs are equal to the nearest cent":difference>0?"Local has lower projected cost":"Cloud has lower projected cost";
-    result={cloud,local,energy,requiredHours,capacity,difference,breakEven,status};break;
+    const breakEvenStatus=breakEven===null?(fixed===0&&savingRate===0?"Equal at all workloads":"No positive savings threshold"):breakEven-capacity>Number.EPSILON*8*Math.max(breakEven,capacity)?"Beyond local monthly capacity":"Within local monthly capacity";
+    const status=x.demand-capacity>capacityTolerance?"Insufficient local capacity":Math.abs(difference)<0.005?"Projected costs differ by less than half a cent":difference>0?"Local has lower projected cost":"Cloud has lower projected cost";
+    result={cloud,local,energy,requiredHours,capacity,difference,breakEven,breakEvenStatus,status};break;
    }
    default:throw new Error("Unknown calculator.");
   }
@@ -834,7 +841,7 @@ function createMath(specs){
   return result;
  }
  function format(value,unit="",digits=2){
-  if(value===null)return "Not reached at these rates";
+  if(value===null)return "No unique threshold";
   if(typeof value==="string")return value;
   const abs=Math.abs(value);
   const number=abs!==0&&(abs>=1e15||abs<10**(-digits))?value.toExponential(Math.max(2,Math.min(digits,6))):new Intl.NumberFormat("en-US",{maximumFractionDigits:digits,minimumFractionDigits:0}).format(value);

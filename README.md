@@ -13,7 +13,7 @@ Six free, static calculators for AI developers. Hosted on GitHub Pages at https:
 
 ## Architecture
 
-Every tool is a separate static, indexable HTML page with pre-rendered example results, shared local CSS and two dependency-free JavaScript files. The calculators accept bounded numeric inputs, validate cross-field constraints, and render outputs through textContent. No accounts, external APIs, analytics, local storage, or database. The optional text estimator never transmits or persists pasted text. Example values are illustrative, not current provider pricing. All pages show formulas, units and limitations.
+Every tool is a separate static, indexable HTML page with pre-rendered example results, shared local CSS and two dependency-free JavaScript files. Inputs start disabled and unlock only after the calculator binds successfully, so script-load failure cannot produce editable inputs with stale results. The calculators accept bounded numeric inputs, validate cross-field constraints, and render outputs through textContent. No accounts, external APIs, analytics, local storage, or database. The optional text estimator never transmits or persists pasted text. Example values are illustrative, not current provider pricing. All pages show formulas, units and limitations.
 
 The math and input definitions live in `assets/calculators.js`; the browser adapter lives in `assets/app.js`. The HTML pages contain matching field IDs, constraints and default examples. When updating formulas or defaults, update the relevant HTML and regression fixtures together. Keep all application assets same-origin; never reintroduce unreviewed third-party links or resources. Meta CSP cannot enforce response-header-only protections such as HSTS or frame-ancestors.
 

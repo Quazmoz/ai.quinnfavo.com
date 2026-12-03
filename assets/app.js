@@ -18,9 +18,9 @@ function initToolbox(math,doc){
   try{
    let pastedCharacters=null;
    if(text){
-    if(text.value.length>200000)throw new Error("Pasted text exceeds the 200,000 UTF-16 code-unit limit.");
     const used=text.value.length>0;
     manual.disabled=used;
+    if(text.value.length>200000){count.textContent="Pasted text exceeds the supported limit.";throw new Error("Pasted text exceeds the 200,000 UTF-16 code-unit limit.");}
     pastedCharacters=used?Array.from(text.value).length:null;
     count.textContent=used?math.format(pastedCharacters,"characters",0)+" in pasted text; manual count is ignored.":"Manual character count is active.";
    }
@@ -39,6 +39,10 @@ function initToolbox(math,doc){
    notice.dataset.state="invalid";
   }
  }
+ // Fail closed: the static HTML starts disabled until all required bindings exist.
+ for(const node of fields.values())node.disabled=false;
+ if(text)text.disabled=false;
+ reset.disabled=false;
  root.addEventListener("input",readAndRender);
  reset.addEventListener("click",()=>{
   for(const f of spec.fields)fields.get(f.key).value=String(f.value);
