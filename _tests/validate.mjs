@@ -240,3 +240,50 @@ console.log('UI adapter checks (DOM stub):',runUiTests(math,initToolbox,workbenc
 console.log('Workbench checks:',testWorkbench(math,workbench));
 console.log('Deployment planner checks:',plannerTests(math,workbench));
 console.log('Static site checks:',auditSite(files,specs,'https://ai.quinnfavo.com',math,workbench));
+
+function auditDesign(files) {
+ const css=files["style.css"],home=files["index.html"];
+ let count=0;
+ const check=(condition,message)=>{if(!condition)throw Error(message);count++;};
+ const color=name=>{const m=css.match(new RegExp("--"+name+":(#(?:[a-f0-9]{6}));","i"));if(!m)throw Error("Missing design token "+name);return m[1];};
+ const luminance=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((n,x,i)=>n+x*[.2126,.7152,.0722][i],0);
+ const contrast=(a,b)=>{const values=[luminance(a),luminance(b)].sort((x,y)=>y-x);return (values[0]+.05)/(values[1]+.05);};
+ for(const background of ["bg","surface","soft"])for(const foreground of ["ink","muted","accent","violet","pink","error"])check(contrast(color(background),color(foreground))>=4.5,foreground+" contrast on "+background);
+ check(contrast(color("accent"),color("accent-ink"))>=4.5,"Primary button contrast");
+ check(home.includes('class="signal-field" aria-hidden="true"'),"Decorative signal hidden from assistive technology");
+ check(home.includes('href="#tools" class="secondary-link"')&&home.includes('id="tools"'),"Tool discovery link target");
+ check(css.includes("prefers-reduced-motion:reduce")&&css.includes("animation:none!important")&&css.includes("scroll-behavior:auto!important"),"Reduced motion override");
+ check(css.includes("prefers-reduced-motion:no-preference")&&css.includes("animation:signal-arrive 1.8s ease-out both"),"Bounded motion");
+ check(css.includes("forced-colors:active")&&css.includes("@media print"),"High contrast and print fallbacks");
+ check(css.includes("grid-template-columns:minmax(0,1fr)")&&css.includes(":focus-visible"),"Responsive and keyboard design rules");
+ return count;
+}
+console.log("Design contract checks:",auditDesign(files));
+
+function auditNavigation(files) {
+ let count=0;
+ const check=(condition,message)=>{if(!condition)throw Error(message);count++;};
+ const htmlFiles=Object.keys(files).filter(p=>p.endsWith(".html"));
+ for(const path of htmlFiles){
+  const html=files[path],ids=[...html.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);
+  check(new Set(ids).size===ids.length,path+" duplicate ids");
+  check(html.includes('<main id="main" tabindex="-1"'),path+" focusable main");
+  for(const m of html.matchAll(/\shref="([^"]*#[^"]+)"/g)){
+   const [url,fragment]=m[1].split("#");
+   const destination=url==="/"?files["index.html"]:url?files[url.replace(/^\//,"").replace(/\/$/,"/index.html")]:html;
+   check(destination&&[...destination.matchAll(/\sid="([^"]+)"/g)].some(x=>x[1]===fragment),path+" fragment "+m[1]);
+  }
+  for(const m of html.matchAll(/\s(?:for|aria-labelledby|aria-describedby)="([^"]+)"/g))for(const id of m[1].split(/\s+/))check(ids.includes(id),path+" label reference "+id);
+  if(path.startsWith("tools/")){
+   check(html.includes('id="inputs-title" tabindex="-1"')&&html.includes('id="results-title" tabindex="-1"'),path+" focusable workbench headings");
+   check(html.includes('class="workspace-jump" aria-label="Workbench sections"'),path+" landmark navigation");
+   for(const target of ["inputs-title","results-title"])check(html.includes('class="workspace-return" href="#'+target+'"'),path+" mobile shortcut "+target);
+  }
+ }
+ const css=files["style.css"];
+ check(css.includes(".hero-visual{position:relative;isolation:isolate;"),"Isolated hero artwork");
+ check(css.includes("@media(max-width:52rem){.workspace-return{display:inline-flex}"),"Mobile return links visible");
+ check(css.includes(".workspace-jump,.workspace-return{display:none}"),"Print hides workbench navigation");
+ return count;
+}
+console.log("Navigation and semantic checks:",auditNavigation(files));
