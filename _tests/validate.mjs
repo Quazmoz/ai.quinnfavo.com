@@ -8,9 +8,9 @@ const approved=[
   "https://gemini.google.com/",
   "https://github.com/features/copilot",
   "https://ollama.com/",
-  "https://www.canva.com/",
-  "https://www.adobe.com/products/firefly.html",
-  "https://www.deepl.com/",
+  "https://muse.ai/",
+  "https://hark.com/",
+  "https://manus.im/",
   "https://github.com/Quazmoz/ai.quinnfavo.com/issues"
 ];
 function validate(html,css,icon,approved){
@@ -31,4 +31,9 @@ function validate(html,css,icon,approved){
 validate(html,css,icon,approved);
 for(const bad of [html.replace('</body>','<script>alert(1)</script></body>'),html.replace(approved[0],'https://unreviewed.invalid/'),html.replace('</body>','<img src="https://unreviewed.invalid/"></body>'),html.replace("script-src 'none'","script-src 'self'"),html.replace('</body>','<form></form></body>')]) assert.throws(()=>validate(bad,css,icon,approved));
 assert.throws(()=>validate(html,css+'@import "https://unreviewed.invalid";',icon,approved));
+for (const [retired, replacement] of [["https://www.canva.com/","https://muse.ai/"],["https://www.adobe.com/products/firefly.html","https://hark.com/"],["https://www.deepl.com/","https://manus.im/"]]) {
+  assert.ok(!html.includes(retired), 'Retired destination remains published');
+  assert.ok(html.includes(replacement), 'Replacement destination missing');
+  assert.throws(() => validate(html.replace(replacement, retired), css, icon, approved));
+}
 console.log('Directory security regression checks passed');
