@@ -1,6 +1,6 @@
 # AI Engineering Toolbox
 
-Six free, static calculators for AI developers. Hosted on GitHub Pages at https://ai.quinnfavo.com/.
+Six free calculators and an integrated deployment planner for AI developers. Hosted on GitHub Pages at https://ai.quinnfavo.com/.
 
 ## Tools
 
@@ -26,3 +26,19 @@ Run `node _tests/validate.mjs` (Node 20 or later; no install required). Tests co
 ## Release gate
 
 This branch supersedes the legacy directory; older listings remain in Git history. Do not merge obsolete directory PRs into the toolbox. Because the domain has an active/recent Safe Browsing incident, retain the existing production site until the security review is resolved or an explicit release decision is made. Verify Pages deployment, HTTP-to-HTTPS redirect, DNS/domain ownership, each calculator on desktop and mobile, actual response headers, and all Search Console samples. A successful deployment or source audit does not establish Safe Browsing clearance.
+
+## Workbench workflows
+
+All six calculators have three illustrative presets, a live resource breakdown, an in-memory A/B baseline and a copyable plain-text report with inputs, results and assumptions. Presets replace current inputs including pasted text; reset changes current inputs but preserves the pinned baseline. Reports exclude raw pasted text and clear when inputs or baseline change. No new external requests or persistence. GPU presets illustrate architecture assumptions, not verified model specifications.
+
+## Integrated deployment planner
+
+`/tools/deployment-planner/` composes the existing inference-cost, token-context, GPU-memory, RAG-storage and cloud-local-cost calculation functions. Average billed tokens drive costs; peak input/output and configured context drive memory and context budgets. A separate user-entered measured concurrency ceiling is required: zero means unverified. The planner never treats projected savings as proof of feasible deployment. The five gates are context, memory, replicated retrieval storage, monthly capacity and measured concurrency. Presets are hypothetical, with unverified concurrency. No live hardware detection, benchmarks or external calls.
+
+Changes to model architecture, precision, peak workload, context, memory or measured throughput invalidate the user-declared concurrency measurement. Price-only changes do not. The planner displays its feasibility verdict before cost and preserves the pinned baseline for comparison.
+
+## Signal visual system
+
+The interface uses a dark cyberpunk-inspired palette, locally rendered CSS signal rings, responsive calculator panels and restrained entrance/hover motion. There are no external fonts, images, animation libraries or additional scripts. The homepage remains static and the calculator markup retains its existing binding and security contracts. Reduced-motion, forced-colors and print styles are provided. Validate layout, focus, contrast and print output in a real browser before release.
+
+All calculator pages provide keyboard-focusable input/result landmarks and mobile shortcuts in both directions. The skip link targets a focusable main landmark. Decorative signal layers are isolated from surrounding content, and navigation is omitted from printed estimates.

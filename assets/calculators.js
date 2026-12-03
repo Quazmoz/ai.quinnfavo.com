@@ -778,6 +778,514 @@ const toolboxSpecs = [
     ],
     "formula": "Required hours = demand × 10⁶ / (throughput × 3600). Local cost = hardware / months + other monthly costs + required hours × watts / 1000 × electricity. Break-even demand = monthly fixed cost / (cloud rate − local energy cost per million tokens), when the denominator is positive. Capacity = throughput × available hours × 3600 / 10⁶.",
     "limits": "Local cost is a projection even if demand exceeds capacity; in that case it is not an achievable deployment plan. Break-even above monthly local capacity is not attainable without more capacity. When fixed cost is zero and the rates are equal, every feasible workload has equal cost. Excludes financing, taxes, redundancy, idle energy unless included above, and differences in quality or service levels."
+  },
+  {
+    "id": "deployment-planner",
+    "name": "AI Deployment Planner",
+    "short": "Deployment planner",
+    "icon": "07",
+    "description": "Assess AI deployment feasibility across context, GPU memory, RAG storage, workload capacity and cloud versus local inference costs.",
+    "intro": "One consistent workload model, five independent feasibility gates. Compare an entire deployment scenario before investing in infrastructure.",
+    "fields": [
+      {
+        "key": "requests",
+        "label": "Requests per month",
+        "value": 10000,
+        "min": 0,
+        "max": 1000000000,
+        "unit": "requests",
+        "help": "Total billable requests, including retries if applicable.",
+        "integer": true
+      },
+      {
+        "key": "input",
+        "label": "Average total input tokens / request",
+        "value": 2000,
+        "min": 0,
+        "max": 100000000,
+        "unit": "tokens",
+        "help": "Include system, history, tools and retrieved chunks. Average drives API cost; use a separate peak below.",
+        "integer": true
+      },
+      {
+        "key": "cached",
+        "label": "Cached input tokens per request",
+        "value": 500,
+        "min": 0,
+        "max": 100000000,
+        "unit": "tokens",
+        "help": "A subset of input tokens, not additional tokens.",
+        "integer": true
+      },
+      {
+        "key": "out",
+        "label": "Average generated tokens / request",
+        "value": 500,
+        "min": 0,
+        "max": 100000000,
+        "unit": "tokens",
+        "help": "Average generated tokens, including billed reasoning tokens where applicable.",
+        "integer": true
+      },
+      {
+        "key": "peakInput",
+        "label": "Peak input tokens / request",
+        "value": 6000,
+        "min": 0,
+        "max": 100000000,
+        "unit": "tokens",
+        "help": "Maximum planned input, not average. Must cover average input.",
+        "integer": true
+      },
+      {
+        "key": "outputReserve",
+        "label": "Maximum planned generated tokens",
+        "value": 2048,
+        "min": 0,
+        "max": 100000000,
+        "unit": "tokens",
+        "help": "Must cover average generated tokens and fit the model's separate output limit.",
+        "integer": true
+      },
+      {
+        "key": "context",
+        "label": "Configured context / KV allocation",
+        "value": 8192,
+        "min": 1,
+        "max": 10000000,
+        "unit": "tokens",
+        "help": "Conservative memory estimate assumes every concurrent sequence fills this length.",
+        "integer": true
+      },
+      {
+        "key": "margin",
+        "label": "Safety margin",
+        "value": 10,
+        "min": 0,
+        "max": 100,
+        "unit": "% of context",
+        "help": "Reserved buffer for estimation and framing overhead.",
+        "integer": false
+      },
+      {
+        "key": "sequences",
+        "label": "Peak concurrent sequences",
+        "value": 2,
+        "min": 1,
+        "max": 10000,
+        "unit": "sequences",
+        "help": "Independent sequences at the configured cache length.",
+        "integer": true
+      },
+      {
+        "key": "parameters",
+        "label": "Total model parameters",
+        "value": 8,
+        "min": 0.001,
+        "max": 10000,
+        "unit": "billion",
+        "help": "Total resident parameters, including all resident experts for MoE.",
+        "integer": false
+      },
+      {
+        "key": "bits",
+        "label": "Weight precision",
+        "value": 4,
+        "min": 1,
+        "max": 32,
+        "unit": "bits / parameter",
+        "help": "Nominal effective precision before additional overhead.",
+        "integer": false
+      },
+      {
+        "key": "weightOverhead",
+        "label": "Weight packing overhead",
+        "value": 10,
+        "min": 0,
+        "max": 1000,
+        "unit": "%",
+        "help": "Accounts for scales, metadata and unquantized tensors as an estimate.",
+        "integer": false
+      },
+      {
+        "key": "layers",
+        "label": "Attention layers",
+        "value": 32,
+        "min": 1,
+        "max": 2048,
+        "unit": "layers",
+        "help": "Layers that maintain a KV cache.",
+        "integer": true
+      },
+      {
+        "key": "kvHeads",
+        "label": "KV heads per layer",
+        "value": 8,
+        "min": 1,
+        "max": 1024,
+        "unit": "heads",
+        "help": "Use KV heads, not query heads, for grouped-query attention.",
+        "integer": true
+      },
+      {
+        "key": "headDim",
+        "label": "Attention head dimension",
+        "value": 128,
+        "min": 1,
+        "max": 8192,
+        "unit": "dimensions",
+        "help": "Key/value head width.",
+        "integer": true
+      },
+      {
+        "key": "kvBits",
+        "label": "KV cache precision",
+        "value": 16,
+        "min": 1,
+        "max": 32,
+        "unit": "bits / element",
+        "help": "Use the runtime's actual cache precision.",
+        "integer": false
+      },
+      {
+        "key": "reserve",
+        "label": "Runtime and activation reserve",
+        "value": 2,
+        "min": 0,
+        "max": 100000,
+        "unit": "GiB",
+        "help": "Working buffers, activations and runtime overhead.",
+        "integer": false
+      },
+      {
+        "key": "available",
+        "label": "Usable device memory",
+        "value": 16,
+        "min": 0,
+        "max": 100000,
+        "unit": "GiB",
+        "help": "Available memory for inference, not necessarily advertised VRAM.",
+        "integer": false
+      },
+      {
+        "key": "testedConcurrency",
+        "label": "Validated concurrent sequences",
+        "value": 0,
+        "min": 0,
+        "max": 10000,
+        "unit": "sequences",
+        "help": "Maximum concurrency measured for this exact model, workload, context, precision, hardware and throughput under your latency targets. Enter 0 if untested. Changing these assumptions clears this value.",
+        "integer": true
+      },
+      {
+        "key": "corpus",
+        "label": "Corpus tokens",
+        "value": 10000000,
+        "min": 0,
+        "max": 1000000000000,
+        "unit": "tokens",
+        "help": "Total source tokens before chunking.",
+        "integer": true
+      },
+      {
+        "key": "chunk",
+        "label": "Chunk size",
+        "value": 512,
+        "min": 1,
+        "max": 10000000,
+        "unit": "tokens",
+        "help": "Maximum tokens per chunk.",
+        "integer": true
+      },
+      {
+        "key": "overlap",
+        "label": "Chunk overlap",
+        "value": 64,
+        "min": 0,
+        "max": 10000000,
+        "unit": "tokens",
+        "help": "Must be smaller than chunk size.",
+        "integer": true
+      },
+      {
+        "key": "dimensions",
+        "label": "Embedding dimensions",
+        "value": 1536,
+        "min": 1,
+        "max": 65536,
+        "unit": "dimensions",
+        "help": "Use the actual embedding model's output width.",
+        "integer": true
+      },
+      {
+        "key": "bytes",
+        "label": "Bytes per vector element",
+        "value": 4,
+        "min": 0.125,
+        "max": 8,
+        "unit": "bytes",
+        "help": "4 = FP32; 2 = FP16; 1 = int8. Packed formats are approximate.",
+        "integer": false
+      },
+      {
+        "key": "metadata",
+        "label": "Metadata and stored text per chunk",
+        "value": 1024,
+        "min": 0,
+        "max": 1000000000,
+        "unit": "bytes",
+        "help": "Average metadata plus any chunk text stored with each vector.",
+        "integer": true
+      },
+      {
+        "key": "overhead",
+        "label": "Additional index and storage overhead",
+        "value": 30,
+        "min": 0,
+        "max": 1000,
+        "unit": "%",
+        "help": "Percentage of vectors plus metadata; benchmark your database.",
+        "integer": false
+      },
+      {
+        "key": "copies",
+        "label": "Total stored copies",
+        "value": 2,
+        "min": 1,
+        "max": 100,
+        "unit": "copies",
+        "help": "Includes the primary and replicas.",
+        "integer": true
+      },
+      {
+        "key": "storageBudget",
+        "label": "Usable total retrieval storage",
+        "value": 20,
+        "min": 0,
+        "max": 1000000000000,
+        "unit": "GB",
+        "help": "Budget across all stored copies; use decimal GB and allow separate room for backups and logs.",
+        "integer": false
+      },
+      {
+        "key": "inputRate",
+        "label": "Uncached input rate",
+        "value": 2,
+        "min": 0,
+        "max": 1000000,
+        "unit": "USD / M tokens",
+        "help": "Enter your provider's rate.",
+        "integer": false
+      },
+      {
+        "key": "cacheRate",
+        "label": "Cached input rate",
+        "value": 0.5,
+        "min": 0,
+        "max": 1000000,
+        "unit": "USD / M tokens",
+        "help": "Enter the rate for cached reads; excludes cache writes.",
+        "integer": false
+      },
+      {
+        "key": "outputRate",
+        "label": "Output rate",
+        "value": 8,
+        "min": 0,
+        "max": 1000000,
+        "unit": "USD / M tokens",
+        "help": "Enter your provider's rate.",
+        "integer": false
+      },
+      {
+        "key": "hardware",
+        "label": "Incremental hardware cost",
+        "value": 2000,
+        "min": 0,
+        "max": 1000000000,
+        "unit": "USD",
+        "help": "Upfront equipment cost attributable to this workload.",
+        "integer": false
+      },
+      {
+        "key": "months",
+        "label": "Amortization period",
+        "value": 36,
+        "min": 1,
+        "max": 1200,
+        "unit": "months",
+        "help": "Straight-line allocation; does not assume resale value.",
+        "integer": true
+      },
+      {
+        "key": "throughput",
+        "label": "Effective local throughput",
+        "value": 80,
+        "min": 0.001,
+        "max": 1000000000,
+        "unit": "tokens / second",
+        "help": "Measured aggregate throughput for the same workload, including prefill and generation.",
+        "integer": false
+      },
+      {
+        "key": "watts",
+        "label": "Average active power",
+        "value": 250,
+        "min": 0,
+        "max": 10000000,
+        "unit": "watts",
+        "help": "Whole-system power under load.",
+        "integer": false
+      },
+      {
+        "key": "electricity",
+        "label": "Electricity price",
+        "value": 0.3,
+        "min": 0,
+        "max": 10000,
+        "unit": "USD / kWh",
+        "help": "Enter the local marginal energy rate.",
+        "integer": false
+      },
+      {
+        "key": "other",
+        "label": "Other monthly local costs",
+        "value": 10,
+        "min": 0,
+        "max": 1000000000,
+        "unit": "USD",
+        "help": "Include idle power, cooling, maintenance, hosting and administration if relevant.",
+        "integer": false
+      },
+      {
+        "key": "hours",
+        "label": "Available inference time per month",
+        "value": 720,
+        "min": 0,
+        "max": 744,
+        "unit": "hours",
+        "help": "Available active compute time after other workloads and downtime.",
+        "integer": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "local",
+        "label": "Projected local monthly cost",
+        "unit": "USD",
+        "digits": 2
+      },
+      {
+        "key": "cloud",
+        "label": "Cloud monthly API cost",
+        "unit": "USD",
+        "digits": 2
+      },
+      {
+        "key": "difference",
+        "label": "Cloud minus local cost",
+        "unit": "USD",
+        "digits": 2
+      },
+      {
+        "key": "verdict",
+        "label": "Planning assessment",
+        "unit": "",
+        "digits": 2
+      },
+      {
+        "key": "contextStatus",
+        "label": "Context gate",
+        "unit": "",
+        "digits": 2
+      },
+      {
+        "key": "contextRemaining",
+        "label": "Peak context headroom",
+        "unit": "tokens",
+        "digits": 0
+      },
+      {
+        "key": "memoryStatus",
+        "label": "Memory gate",
+        "unit": "",
+        "digits": 2
+      },
+      {
+        "key": "memory",
+        "label": "Estimated inference memory",
+        "unit": "GiB",
+        "digits": 2
+      },
+      {
+        "key": "memoryRemaining",
+        "label": "Usable memory headroom",
+        "unit": "GiB",
+        "digits": 2
+      },
+      {
+        "key": "storageStatus",
+        "label": "Retrieval storage gate",
+        "unit": "",
+        "digits": 2
+      },
+      {
+        "key": "storage",
+        "label": "Replicated retrieval storage",
+        "unit": "GB",
+        "digits": 3
+      },
+      {
+        "key": "storageRemaining",
+        "label": "Storage headroom",
+        "unit": "GB",
+        "digits": 3
+      },
+      {
+        "key": "capacityStatus",
+        "label": "Monthly capacity gate",
+        "unit": "",
+        "digits": 2
+      },
+      {
+        "key": "hoursRequired",
+        "label": "Required local inference time",
+        "unit": "hours",
+        "digits": 2
+      },
+      {
+        "key": "capacityRemaining",
+        "label": "Available time headroom",
+        "unit": "hours",
+        "digits": 2
+      },
+      {
+        "key": "concurrencyStatus",
+        "label": "Concurrency gate",
+        "unit": "",
+        "digits": 2
+      },
+      {
+        "key": "tokens",
+        "label": "Monthly billed tokens",
+        "unit": "tokens",
+        "digits": 0
+      },
+      {
+        "key": "chunks",
+        "label": "Estimated vector chunks",
+        "unit": "chunks",
+        "digits": 0
+      },
+      {
+        "key": "energy",
+        "label": "Active electricity cost",
+        "unit": "USD",
+        "digits": 2
+      }
+    ],
+    "formula": "Peak context uses peak input + output reserve + ceil(context × margin / 100). Memory uses the configured context and peak concurrent sequences, including weights, standard KV cache and runtime reserve. Retrieval storage uses chunk overlap, vector width, metadata, index overhead and copies. Cloud costs use average billable tokens and separate cached rates. Local hours use the same billed token volume divided by measured effective aggregate throughput; local cost adds energy, amortization and other costs. Concurrency is a declared measurement gate, not a queueing simulation.",
+    "limits": "A passing estimate is not a production-readiness guarantee. Standard KV cache only; no tensor parallelism, paging, offload, latency/SLO, burst arrival model, provider fees or separate embedding-inference cost. Throughput must be measured for the same workload, model, precision and peak concurrency. The local cost is hypothetical whenever a local feasibility gate fails. Retrieval storage excludes backups/logs unless budgeted. Cloud rate inputs are illustrative, not live prices. A zero-request workload still incurs configured fixed local costs."
   }
 ];
 function createMath(specs){
@@ -835,6 +1343,28 @@ function createMath(specs){
     const status=x.demand-capacity>capacityTolerance?"Insufficient local capacity":Math.abs(difference)<0.005?"Projected costs differ by less than half a cent":difference>0?"Local has lower projected cost":"Cloud has lower projected cost";
     result={cloud,local,energy,requiredHours,capacity,difference,breakEven,breakEvenStatus,status};break;
    }
+   case "deployment-planner":{
+    if(x.peakInput<x.input)throw new Error("Peak input must cover average input.");
+    if(x.outputReserve<x.out)throw new Error("Maximum planned output must cover average output.");
+    const use=(id,overrides={})=>calculate(id,Object.fromEntries(definitions[id].fields.map(f=>[f.key,Object.hasOwn(overrides,f.key)?overrides[f.key]:x[f.key]])));
+    const api=use("inference-cost");
+    const context=use("token-context",{characters:0,charsPerToken:1,otherTokens:x.peakInput});
+    const mem=use("gpu-memory");
+    const rag=use("rag-storage");
+    const demand=api.totalTokens/million;
+    const local=use("cloud-local-cost",{demand,cloudRate:demand===0?0:api.monthly/demand});
+    const nearZero=(value,scale)=>Math.abs(value)<=Number.EPSILON*16*Math.abs(scale);
+    const gate=(headroom,scale)=>nearZero(headroom,scale)?"At limit":headroom<0?"Blocked":"Within estimate";
+    const contextStatus=gate(context.remaining,x.context);
+    const memoryStatus=gate(mem.remaining,Math.max(mem.total,x.available));
+    const storageRemaining=x.storageBudget-rag.total,storageStatus=gate(storageRemaining,Math.max(x.storageBudget,rag.total));
+    const capacityRemaining=x.hours-local.requiredHours,capacityStatus=gate(capacityRemaining,Math.max(x.hours,local.requiredHours));
+    const concurrencyStatus=x.testedConcurrency===0?"Unverified":x.testedConcurrency<x.sequences?"Blocked":x.testedConcurrency===x.sequences?"At validated limit":"Within estimate";
+    const gates=[contextStatus,memoryStatus,storageStatus,capacityStatus,concurrencyStatus];
+    const verdict=gates.includes("Blocked")?"Blocked: revise configuration":gates.includes("Unverified")?"Incomplete: validate concurrency":gates.some(g=>g.startsWith("At "))?"At one or more limits: validate headroom":"Within modeled limits: benchmark before deployment";
+    result={local:local.local,cloud:api.monthly,difference:api.monthly-local.local,verdict,contextStatus,contextRemaining:context.remaining,memoryStatus,memory:mem.total,memoryRemaining:mem.remaining,storageStatus,storage:rag.total,storageRemaining,capacityStatus,hoursRequired:local.requiredHours,capacityRemaining,concurrencyStatus,tokens:api.totalTokens,chunks:rag.chunks,energy:local.energy};
+    break;
+   }
    default:throw new Error("Unknown calculator.");
   }
   for(const value of Object.values(result))if(value!==null&&typeof value!=="string"&&!finite(value))throw new Error("Result is outside the supported numeric range.");
@@ -850,3 +1380,256 @@ function createMath(specs){
  return Object.freeze({calculate,format,definitions});
 }
 globalThis.ToolboxMath = createMath(toolboxSpecs);
+
+function createWorkbench(math,presets){
+ function defaults(id){return Object.fromEntries(math.definitions[id].fields.map(f=>[f.key,f.value]));}
+ function preset(id,index){if(!Object.hasOwn(presets,id)||!Number.isInteger(index)||index<0||index>=presets[id].length)throw Error("Unknown scenario.");const x={...defaults(id),...presets[id][index][1]};math.calculate(id,x);return x;}
+ function breakdown(id,x,r){
+  let rows,unit,scale,title;
+  switch(id){
+   case "inference-cost":rows=[["Uncached input",r.uncachedCost],["Cached input",r.cachedCost],["Output",r.outputCost]];unit="USD";scale=r.monthly;title="Monthly cost composition";break;
+   case "token-context":rows=[["Text",r.textTokens],["Other input",x.otherTokens],["Output reserve",x.outputReserve],["Safety margin",Math.ceil(x.context*x.margin/100)],["Unused",Math.max(0,r.remaining)]];unit="tokens";scale=Math.max(x.context,r.reserved);title="Context allocation";break;
+   case "rag-storage":rows=[["Embeddings",r.vectors],["Metadata / text",r.payload],["Index overhead",(r.vectors+r.payload)*x.overhead/100]];unit="GB";scale=r.oneCopy;title="Storage per primary copy";break;
+   case "gpu-memory":rows=[["Weights",r.weights],["KV cache",r.kv],["Runtime reserve",x.reserve],["Headroom",Math.max(0,r.remaining)]];unit="GiB";scale=Math.max(r.total,x.available);title="Estimated memory allocation";break;
+   case "quantization":rows=[["Baseline weights",r.baselineSize],["Target weights",r.targetSize]];unit="GiB";scale=Math.max(r.baselineSize,r.targetSize);title="Weight size comparison";break;
+   case "cloud-local-cost":rows=[["Cloud API",r.cloud],["Local projected",r.local]];unit="USD";scale=Math.max(r.cloud,r.local);title="Projected monthly cost";break;
+   case "deployment-planner":rows=[["Cloud API",r.cloud],["Local projected",r.local]];unit="USD";scale=Math.max(r.cloud,r.local);title="Projected monthly inference cost";break;
+   default:throw Error("Unknown breakdown.");
+  }
+  return {title,unit,scale,rows:rows.map(([label,value])=>({label,value,share:scale>0?Math.max(0,Math.min(100,100*(value/scale))):0}))};
+ }
+ function compare(id,a,b){const o=math.definitions[id].outputs[0],before=a[o.key],after=b[o.key],delta=after-before;const percent=before===0?null:100*(delta/Math.abs(before));return {label:o.label,before,after,delta,percent:Number.isFinite(percent)?percent:null,unit:o.unit,digits:o.digits};}
+ function report(id,current,baseline){const s=math.definitions[id];const lines=["AI ENGINEERING TOOLBOX",s.name,"https://ai.quinnfavo.com/tools/"+id+"/"];function append(name,entry){lines.push("",name+" INPUTS",...s.fields.map(f=>f.label+": "+String(entry.values[f.key])+" "+f.unit),"",name+" RESULTS",...s.outputs.map(o=>o.label+": "+math.format(entry.result[o.key],o.unit,o.digits)));}append("CURRENT",current);if(baseline){append("BASELINE",baseline);const c=compare(id,baseline.result,current.result);lines.push("","Primary result change: "+math.format(c.delta,c.unit,c.digits)+(c.percent===null?" (percentage unavailable)":" ("+math.format(c.percent,"%",2)+")"));}lines.push("","METHODOLOGY",s.formula,"","LIMITATIONS",s.limits,"","Illustrative estimate; validate with measured workloads. Raw pasted text is not included.");return lines.join("\n");}
+ return Object.freeze({defaults,preset,breakdown,compare,report,presets});
+}
+globalThis.ToolboxWorkbench=createWorkbench(globalThis.ToolboxMath,{
+  "inference-cost": [
+    [
+      "Prototype",
+      {
+        "requests": 1000,
+        "input": 800,
+        "cached": 0,
+        "out": 300
+      }
+    ],
+    [
+      "Production API",
+      {
+        "requests": 100000,
+        "input": 2500,
+        "cached": 1000,
+        "out": 700
+      }
+    ],
+    [
+      "Agent workload",
+      {
+        "requests": 50000,
+        "input": 12000,
+        "cached": 6000,
+        "out": 2000
+      }
+    ]
+  ],
+  "token-context": [
+    [
+      "Short chat",
+      {
+        "characters": 4000,
+        "otherTokens": 1000,
+        "context": 8192,
+        "outputReserve": 1024
+      }
+    ],
+    [
+      "RAG assistant",
+      {
+        "characters": 24000,
+        "otherTokens": 4000,
+        "context": 32768,
+        "outputReserve": 4096
+      }
+    ],
+    [
+      "Long document",
+      {
+        "characters": 240000,
+        "otherTokens": 8000,
+        "context": 131072,
+        "outputReserve": 8192
+      }
+    ]
+  ],
+  "rag-storage": [
+    [
+      "Small knowledge base",
+      {
+        "corpus": 1000000,
+        "dimensions": 768,
+        "copies": 1
+      }
+    ],
+    [
+      "Enterprise search",
+      {
+        "corpus": 100000000,
+        "dimensions": 1536,
+        "copies": 3
+      }
+    ],
+    [
+      "Compact embeddings",
+      {
+        "chunk": 1024,
+        "overlap": 128,
+        "dimensions": 384,
+        "bytes": 2
+      }
+    ]
+  ],
+  "gpu-memory": [
+    [
+      "8B / 16 GiB",
+      {
+        "parameters": 8,
+        "layers": 32,
+        "available": 16
+      }
+    ],
+    [
+      "32B / 24 GiB",
+      {
+        "parameters": 32,
+        "layers": 64,
+        "available": 24
+      }
+    ],
+    [
+      "70B / 48 GiB",
+      {
+        "parameters": 70,
+        "layers": 80,
+        "available": 48
+      }
+    ]
+  ],
+  "quantization": [
+    [
+      "8B / 4-bit",
+      {
+        "parameters": 8,
+        "target": 4
+      }
+    ],
+    [
+      "32B / 8-bit",
+      {
+        "parameters": 32,
+        "target": 8
+      }
+    ],
+    [
+      "70B / 4-bit",
+      {
+        "parameters": 70,
+        "target": 4
+      }
+    ]
+  ],
+  "cloud-local-cost": [
+    [
+      "Developer laptop",
+      {
+        "demand": 10,
+        "hardware": 1000,
+        "throughput": 25,
+        "watts": 80,
+        "hours": 120
+      }
+    ],
+    [
+      "Workstation",
+      {
+        "demand": 100,
+        "hardware": 2500,
+        "throughput": 100,
+        "watts": 300,
+        "hours": 720
+      }
+    ],
+    [
+      "Inference server",
+      {
+        "demand": 1000,
+        "hardware": 10000,
+        "throughput": 1000,
+        "watts": 1000,
+        "hours": 720
+      }
+    ]
+  ],
+  "deployment-planner": [
+    [
+      "Private assistant",
+      {
+        "requests": 10000,
+        "input": 2000,
+        "cached": 500,
+        "out": 500,
+        "peakInput": 5000,
+        "outputReserve": 2048,
+        "context": 8192,
+        "sequences": 2,
+        "testedConcurrency": 0,
+        "parameters": 8,
+        "layers": 32,
+        "available": 16,
+        "throughput": 80
+      }
+    ],
+    [
+      "Enterprise RAG",
+      {
+        "requests": 100000,
+        "input": 4000,
+        "cached": 1000,
+        "out": 1000,
+        "peakInput": 12000,
+        "outputReserve": 4096,
+        "context": 32768,
+        "sequences": 4,
+        "testedConcurrency": 0,
+        "parameters": 32,
+        "layers": 64,
+        "available": 48,
+        "corpus": 100000000,
+        "copies": 3,
+        "storageBudget": 50,
+        "throughput": 300,
+        "hardware": 5000
+      }
+    ],
+    [
+      "High-context service",
+      {
+        "requests": 50000,
+        "input": 16000,
+        "cached": 4000,
+        "out": 2000,
+        "peakInput": 48000,
+        "outputReserve": 8192,
+        "context": 65536,
+        "sequences": 4,
+        "testedConcurrency": 0,
+        "parameters": 70,
+        "layers": 80,
+        "available": 96,
+        "corpus": 50000000,
+        "storageBudget": 100,
+        "throughput": 200,
+        "hardware": 10000
+      }
+    ]
+  ]
+});

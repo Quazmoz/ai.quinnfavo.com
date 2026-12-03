@@ -7,6 +7,7 @@ const math=context.ToolboxMath;
 context.document={querySelector:()=>null};
 runInNewContext(read('assets/app.js'),context);
 const initToolbox=context.initToolbox;
+const workbench=context.ToolboxWorkbench;
 const specs=Object.values(math.definitions);
 function runMathTests(math,specs){
  const check=(ok,msg)=>{if(!ok)throw new Error(msg);};
@@ -71,7 +72,7 @@ function runMathTests(math,specs){
  check(math.format(0.000000001,"USD",2)!=="0 USD","Small nonzero results must not display as zero");checks++;
  return checks;
 }
-function runUiTests(math,initToolbox){
+function runUiTests(math,initToolbox,workbench){
  const check=(x,m)=>{if(!x)throw new Error(m);};
  let checks=0;
  for(const spec of Object.values(math.definitions)){
@@ -85,20 +86,48 @@ function runUiTests(math,initToolbox){
   for(const o of spec.outputs)node("result-"+o.key);
   const notice=node("calculation-notice"),reset=node("reset-tool");
   if(spec.text){node("estimate-text");node("text-count");}
+  for(let i=0;i<workbench.presets[spec.id].length;i++)node("scenario-"+i);
+  const x=workbench.defaults(spec.id),chart=workbench.breakdown(spec.id,x,math.calculate(spec.id,x));
+  chart.rows.forEach((_,i)=>{node("chart-"+i);node("chart-value-"+i);});
+  const pin=node("pin-baseline"),clear=node("clear-baseline"),comparison=node("comparison-output"),generate=node("generate-report"),report=node("report-output");
   const doc={querySelector:s=>s==="[data-tool]"?root:null,getElementById:id=>nodes[id]??null};
-  initToolbox(math,doc);
+  initToolbox(math,doc,workbench);
   check(notice.dataset.state==="valid",spec.id+" initial render");checks++;
   check(!reset.disabled&&spec.fields.every(f=>!nodes["field-"+f.key].disabled)&&(!spec.text||!nodes["estimate-text"].disabled),spec.id+" controls enabled after successful binding");checks++;
+  check(!pin.disabled&&!generate.disabled&&clear.disabled,spec.id+" enhanced controls unlocked");checks++;
+  pin.events.click();check(!clear.disabled&&comparison.textContent.includes("Change:"),spec.id+" pinned");checks++;
+  nodes["scenario-1"].events.click();const chosen=workbench.preset(spec.id,1);
+  check(spec.fields.every(f=>nodes["field-"+f.key].value===String(chosen[f.key]))&&notice.dataset.state==="valid",spec.id+" preset applied");checks++;
+  generate.events.click();check(report.value.includes("BASELINE INPUTS")&&report.value.includes("METHODOLOGY"),spec.id+" report generated");checks++;
+  reset.events.click();check(report.value===""&&comparison.textContent.includes("Change:"),spec.id+" reset keeps baseline");checks++;
+  clear.events.click();check(clear.disabled&&comparison.textContent==="No baseline pinned.",spec.id+" cleared");checks++;
+  if(spec.id==="deployment-planner"){
+   nodes["field-testedConcurrency"].value="3";
+   root.events.input({target:nodes["field-testedConcurrency"]});
+   check(nodes["result-concurrencyStatus"].textContent==="Within estimate", "Explicit concurrency measurement accepted");checks++;
+   nodes["field-inputRate"].value="3";
+   root.events.input({target:nodes["field-inputRate"]});
+   check(nodes["field-testedConcurrency"].value==="3","Price-only edit keeps measurement");checks++;
+   nodes["field-throughput"].value="81";
+   root.events.input({target:nodes["field-throughput"]});
+   check(nodes["field-testedConcurrency"].value==="0"&&nodes["result-concurrencyStatus"].dataset.assessment==="unverified","Changed throughput invalidates measurement");checks++;
+   check(nodes["result-verdict"].dataset.assessment==="blocked","Blocked verdict styled");checks++;
+   nodes["scenario-0"].events.click();
+   check(nodes["result-verdict"].dataset.assessment==="unverified","Feasible illustrative preset still requires measurement");checks++;
+   reset.events.click();
+  }
   const first=spec.fields[0];
   nodes["field-"+first.key].value="";
   root.events.input();
-  check(notice.dataset.state==="invalid"&&spec.outputs.every(o=>nodes["result-"+o.key].textContent==="—"),spec.id+" invalid input must clear stale output");checks++;
+  check(notice.dataset.state==="invalid"&&spec.outputs.every(o=>nodes["result-"+o.key].textContent==="—"&&!nodes["result-"+o.key].dataset.assessment),spec.id+" invalid input must clear stale output and state");checks++;
+  check(pin.disabled&&generate.disabled&&report.value===""&&chart.rows.every((_,i)=>nodes["chart-"+i].value===0&&nodes["chart-value-"+i].textContent==="—"),spec.id+" invalid workbench cleared");checks++;
   reset.events.click();
   check(notice.dataset.state==="valid"&&nodes["field-"+first.key].value===String(first.value),spec.id+" reset");checks++;
   if(spec.text){
    nodes["estimate-text"].value="😀ab";
    root.events.input();
    check(nodes["field-characters"].disabled&&nodes["result-textTokens"].textContent==="1 tokens",spec.id+" Unicode paste");checks++;
+   generate.events.click();check(!report.value.includes("😀ab"),"Raw text excluded");checks++;
    nodes["estimate-text"].value="x".repeat(200001);
    root.events.input();
    check(notice.dataset.state==="invalid"&&nodes["field-characters"].disabled&&spec.outputs.every(o=>nodes["result-"+o.key].textContent==="—"),"Oversize paste fails closed");checks++;
@@ -109,17 +138,17 @@ function runUiTests(math,initToolbox){
   for(const f of spec.fields)nodes["field-"+f.key].disabled=true;
   reset.disabled=true;
   delete nodes["result-"+spec.outputs[0].key];
-  initToolbox(math,doc);
+  initToolbox(math,doc,workbench);
   check(reset.disabled&&spec.fields.every(f=>nodes["field-"+f.key].disabled),spec.id+" missing binding stays locked");checks++;
  }
  return checks;
 }
-function auditSite(files,specs,domain,math){
+function auditSite(files,specs,domain,math,workbench){
  const check=(x,m)=>{if(!x)throw new Error(m);};
  let checks=0;
  const pass=(x,m)=>{check(x,m);checks++;};
  const htmlFiles=Object.keys(files).filter(x=>x.endsWith(".html"));
- pass(htmlFiles.length===8,"Expected homepage, six tools and 404");
+ pass(htmlFiles.length===9,"Expected homepage, seven tools and 404");
  for(const file of htmlFiles){
   const html=files[file],tool=file.startsWith("tools/");
   pass(!/<(?:iframe|frame|object|embed|form|base|video|audio|img|svg|source)\b/i.test(html),file+" unsafe element");
@@ -155,17 +184,106 @@ function auditSite(files,specs,domain,math){
    const escape=v=>String(v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
    for(const o of s.outputs)pass(html.includes('<dd id="result-'+o.key+'">'+escape(math.format(result[o.key],o.unit,o.digits))+'</dd>'),file+" default output "+o.key);
    pass(html.includes('<div class="result first"><dt>'+escape(s.outputs[0].label)+'</dt>'),file+" primary result");
+   if(s.id==="deployment-planner")pass(html.indexOf('id="result-verdict"')<html.indexOf('id="result-local"'),"Planner verdict precedes projected cost");
+   const chart=workbench.breakdown(s.id,defaults,result);
+   for(let i=0;i<workbench.presets[s.id].length;i++)pass(html.includes('id="scenario-'+i+'" disabled'),file+" preset locked");
+   for(let i=0;i<chart.rows.length;i++)pass(html.includes('id="chart-'+i+'" min="0" max="100"')&&html.includes('id="chart-value-'+i+'"'),file+" chart bound");
+   for(const id of ["pin-baseline","clear-baseline","generate-report"])pass(html.includes('id="'+id+'" type="button" disabled'),file+" control locked");
+   pass(html.includes('id="report-output" readonly'),file+" readonly report");
   }
  }
  pass(!/@import|url\s*\(/i.test(files["style.css"]),"CSS external dependency");
  pass(!/<(?:script|image|use|foreignObject)\b|\shref\s*=|\son[a-z]+\s*=/i.test(files["favicon.svg"]),"SVG external dependency");
  for(const source of ["assets/calculators.js","assets/app.js"])pass(!/\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|localStorage|sessionStorage|eval|innerHTML|outerHTML|insertAdjacentHTML)\b/.test(files[source]),source+" forbidden sink");
- pass((files["sitemap.xml"].match(/<loc>/g)||[]).length===7,"Sitemap entries");
+ pass((files["sitemap.xml"].match(/<loc>/g)||[]).length===8,"Sitemap entries");
  for(const p of ["/",...specs.map(s=>"/tools/"+s.id+"/")])pass(files["sitemap.xml"].includes("<loc>"+domain+p+"</loc>"),"Sitemap route "+p);
  pass(files["robots.txt"].includes("Sitemap: "+domain+"/sitemap.xml"),"Robots sitemap");
  return checks;
 }
+function testWorkbench(math,w){
+ let count=0;function check(x,m){if(!x)throw Error(m);count++;}
+ for(const s of Object.values(math.definitions)){
+  for(let i=0;i<3;i++){const x=w.preset(s.id,i),r=math.calculate(s.id,x),b=w.breakdown(s.id,x,r),a=w.preset(s.id,0),ar=math.calculate(s.id,a),c=w.compare(s.id,ar,r);check(s.fields.every(f=>Object.hasOwn(x,f.key)),"Complete preset");check(b.rows.every(z=>Number.isFinite(z.share)&&z.share>=0&&z.share<=100&&z.value>=0),"Bounded chart");check(c.delta===r[s.outputs[0].key]-ar[s.outputs[0].key],"Delta");check(w.report(s.id,{values:x,result:r},{values:a,result:ar}).includes(s.formula),"Report formula");x[s.fields[0].key]=-1;check(w.preset(s.id,i)[s.fields[0].key]>=0,"Independent preset");}
+  let rejected=false;try{w.preset(s.id,99)}catch{rejected=true}check(rejected,"Unknown preset rejected");
+ }
+ const x=w.preset("inference-cost",0);x.requests=0;const r=math.calculate("inference-cost",x);check(w.breakdown("inference-cost",x,r).rows.every(z=>z.share===0),"Zero scale");check(w.compare("inference-cost",r,r).percent===null,"Zero baseline");
+ return count;
+}
+function plannerTests(math,wb){
+ let count=0;const check=(x,msg)=>{if(!x)throw Error(msg);count++};
+ const id="deployment-planner",calc=p=>math.calculate(id,{...wb.defaults(id),...p});
+ const x=wb.defaults(id),r=calc({}),api=math.calculate("inference-cost",x),mem=math.calculate("gpu-memory",x),rag=math.calculate("rag-storage",x);
+ check(r.cloud===api.monthly&&r.tokens===api.totalTokens,"Planner exact API parity");
+ check(r.memory===mem.total&&r.storage===rag.total,"Planner resource parity");
+ check(r.contextRemaining===x.context-x.peakInput-x.outputReserve-Math.ceil(x.context*x.margin/100),"Peak context math");
+ check(r.concurrencyStatus==="Unverified","Defaults cannot claim measured concurrency");
+ check(r.verdict.startsWith("Blocked"),"Default intentionally exposes insufficient context");
+ check(math.calculate(id,wb.preset(id,0)).verdict.startsWith("Incomplete"),"Private assistant preset demonstrates unverified but modeled fit");
+ check(calc({peakInput:3000,outputReserve:1000,testedConcurrency:0}).verdict.startsWith("Incomplete"),"No measured concurrency cannot pass");
+ check(calc({peakInput:3000,outputReserve:1000,testedConcurrency:3}).verdict.startsWith("Within modeled"),"Satisfying all modeled gates");
+ check(calc({available:0}).memoryStatus==="Blocked","Memory blocked");
+ check(calc({storageBudget:0}).storageStatus==="Blocked","Storage blocked");
+ check(calc({hours:0}).capacityStatus==="Blocked","Capacity blocked");
+ check(calc({testedConcurrency:1}).concurrencyStatus==="Blocked","Concurrency blocked");
+ check(calc({testedConcurrency:2}).concurrencyStatus==="At validated limit","Concurrency limit");
+ check(calc({requests:0}).cloud===0&&calc({requests:0}).hoursRequired===0&&calc({requests:0}).local>0,"Zero volume retains fixed costs");
+ check(calc({corpus:0,storageBudget:0}).storageStatus==="At limit","Zero corpus storage");
+ for(const patch of [{peakInput:0},{outputReserve:0},{cached:10000000},{overlap:x.chunk},{requests:1e9,input:1e8,peakInput:1e8,out:1e8,outputReserve:1e8}]){
+  let rejected=false;try{calc(patch)}catch{rejected=true}check(rejected,"Reject inconsistent workload");
+ }
+ for(let i=0;i<3;i++){const p=wb.preset(id,i);check(p.testedConcurrency===0&&math.calculate(id,p).concurrencyStatus==="Unverified","Preset cannot imply measurement");}
+ return count;
+}
 const files=Object.fromEntries(['index.html','404.html','style.css','favicon.svg','assets/calculators.js','assets/app.js','robots.txt','sitemap.xml',...specs.map(s=>'tools/'+s.id+'/index.html')].map(p=>[p,read(p)]));
 console.log('Math checks:',runMathTests(math,specs));
-console.log('UI adapter checks (DOM stub):',runUiTests(math,initToolbox));
-console.log('Static site checks:',auditSite(files,specs,'https://ai.quinnfavo.com',math));
+console.log('UI adapter checks (DOM stub):',runUiTests(math,initToolbox,workbench));
+console.log('Workbench checks:',testWorkbench(math,workbench));
+console.log('Deployment planner checks:',plannerTests(math,workbench));
+console.log('Static site checks:',auditSite(files,specs,'https://ai.quinnfavo.com',math,workbench));
+
+function auditDesign(files) {
+ const css=files["style.css"],home=files["index.html"];
+ let count=0;
+ const check=(condition,message)=>{if(!condition)throw Error(message);count++;};
+ const color=name=>{const m=css.match(new RegExp("--"+name+":(#(?:[a-f0-9]{6}));","i"));if(!m)throw Error("Missing design token "+name);return m[1];};
+ const luminance=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((n,x,i)=>n+x*[.2126,.7152,.0722][i],0);
+ const contrast=(a,b)=>{const values=[luminance(a),luminance(b)].sort((x,y)=>y-x);return (values[0]+.05)/(values[1]+.05);};
+ for(const background of ["bg","surface","soft"])for(const foreground of ["ink","muted","accent","violet","pink","error"])check(contrast(color(background),color(foreground))>=4.5,foreground+" contrast on "+background);
+ check(contrast(color("accent"),color("accent-ink"))>=4.5,"Primary button contrast");
+ check(home.includes('class="signal-field" aria-hidden="true"'),"Decorative signal hidden from assistive technology");
+ check(home.includes('href="#tools" class="secondary-link"')&&home.includes('id="tools"'),"Tool discovery link target");
+ check(css.includes("prefers-reduced-motion:reduce")&&css.includes("animation:none!important")&&css.includes("scroll-behavior:auto!important"),"Reduced motion override");
+ check(css.includes("prefers-reduced-motion:no-preference")&&css.includes("animation:signal-arrive 1.8s ease-out both"),"Bounded motion");
+ check(css.includes("forced-colors:active")&&css.includes("@media print"),"High contrast and print fallbacks");
+ check(css.includes("grid-template-columns:minmax(0,1fr)")&&css.includes(":focus-visible"),"Responsive and keyboard design rules");
+ return count;
+}
+console.log("Design contract checks:",auditDesign(files));
+
+function auditNavigation(files) {
+ let count=0;
+ const check=(condition,message)=>{if(!condition)throw Error(message);count++;};
+ const htmlFiles=Object.keys(files).filter(p=>p.endsWith(".html"));
+ for(const path of htmlFiles){
+  const html=files[path],ids=[...html.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);
+  check(new Set(ids).size===ids.length,path+" duplicate ids");
+  check(html.includes('<main id="main" tabindex="-1"'),path+" focusable main");
+  for(const m of html.matchAll(/\shref="([^"]*#[^"]+)"/g)){
+   const [url,fragment]=m[1].split("#");
+   const destination=url==="/"?files["index.html"]:url?files[url.replace(/^\//,"").replace(/\/$/,"/index.html")]:html;
+   check(destination&&[...destination.matchAll(/\sid="([^"]+)"/g)].some(x=>x[1]===fragment),path+" fragment "+m[1]);
+  }
+  for(const m of html.matchAll(/\s(?:for|aria-labelledby|aria-describedby)="([^"]+)"/g))for(const id of m[1].split(/\s+/))check(ids.includes(id),path+" label reference "+id);
+  if(path.startsWith("tools/")){
+   check(html.includes('id="inputs-title" tabindex="-1"')&&html.includes('id="results-title" tabindex="-1"'),path+" focusable workbench headings");
+   check(html.includes('class="workspace-jump" aria-label="Workbench sections"'),path+" landmark navigation");
+   for(const target of ["inputs-title","results-title"])check(html.includes('class="workspace-return" href="#'+target+'"'),path+" mobile shortcut "+target);
+  }
+ }
+ const css=files["style.css"];
+ check(css.includes(".hero-visual{position:relative;isolation:isolate;"),"Isolated hero artwork");
+ check(css.includes("@media(max-width:52rem){.workspace-return{display:inline-flex}"),"Mobile return links visible");
+ check(css.includes(".workspace-jump,.workspace-return{display:none}"),"Print hides workbench navigation");
+ return count;
+}
+console.log("Navigation and semantic checks:",auditNavigation(files));
