@@ -311,3 +311,40 @@ function auditBrand(files){
  return count;
 }
 console.log("Brand and header checks:",auditBrand(files));
+
+function auditHomepageConsistency(files,math,workbench){
+ let count=0;
+ const check=(ok,message)=>{if(!ok)throw Error(message);count++;};
+ const home=files["index.html"],css=files["style.css"],ids=Object.keys(math.definitions);
+ check(home.includes('<strong>'+String(ids.length).padStart(2,"0")+'</strong> workbenches'),"Homepage workbench count");
+ const presets=Object.values(workbench.presets).reduce((n,p)=>n+p.length,0);
+ check(home.includes('<strong>'+presets+'</strong> example scenarios'),"Homepage preset count");
+ const cards=[...home.matchAll(/<article class="tool-card"[^>]*>([\s\S]*?)<\/article>/g)].map(m=>m[1]);
+ check(cards.length===ids.length-1,"One card for each standalone tool");
+ const routes=[];
+ for(const card of cards){
+  const links=[...card.matchAll(/<a\b[^>]*href="([^"]+)"/g)];
+  check(links.length===1,"One tab stop per tool card");
+  const route=links[0][1];
+  routes.push(route);
+  check(ids.some(id=>id!=="deployment-planner"&&route==="/tools/"+id+"/"),"Valid card route");
+  check(card.includes('<h3>')&&card.includes('aria-label="Open '),"Visible heading and named link");
+ }
+ check(new Set(routes).size===cards.length,"Unique card destinations");
+ for(const id of ["tools","methodology"])check(home.includes('id="'+id+'" tabindex="-1"'),"Focusable section "+id);
+ for(const [path,html] of Object.entries(files).filter(([p])=>p.endsWith(".html")))check(html.includes('<a href="/#tools">All tools</a></footer>'),path+" footer links to tool directory");
+ const x=workbench.defaults("gpu-memory"),r=math.calculate("gpu-memory",x);
+ check(home.includes(x.parameters+'B model · '+x.bits+'-bit · '+x.context/1024+'K context · '+x.sequences+' sequence'),"Illustrative workload");
+ check(home.includes('class="console-value">'+r.total.toFixed(2)+' <small>GiB</small>'),"Illustrative total");
+ check(home.includes(x.available+' GiB usable memory'),"Illustrative available memory");
+ for(const [name,value] of [["weights",r.weights],["kv",r.kv],["runtime",x.reserve],["free",r.remaining]]){
+  const html=home.match(new RegExp('class="legend-'+name+'">[^<]+<b>([^<]+)</b>'));
+  check(html&&html[1]===value.toFixed(2),"Illustrative component "+name);
+  if(name!=="free"){
+   const width=css.match(new RegExp('\\.segment-'+name+'\\{width:([0-9.]+)%'));
+   check(width&&Math.abs(Number(width[1])-Number(value.toFixed(2))/x.available*100)<0.001,"Illustrative segment "+name);
+  }
+ }
+ return count;
+}
+console.log("Homepage consistency checks:",auditHomepageConsistency(files,math,workbench));
