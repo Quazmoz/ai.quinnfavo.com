@@ -259,3 +259,31 @@ function auditDesign(files) {
  return count;
 }
 console.log("Design contract checks:",auditDesign(files));
+
+function auditNavigation(files) {
+ let count=0;
+ const check=(condition,message)=>{if(!condition)throw Error(message);count++;};
+ const htmlFiles=Object.keys(files).filter(p=>p.endsWith(".html"));
+ for(const path of htmlFiles){
+  const html=files[path],ids=[...html.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);
+  check(new Set(ids).size===ids.length,path+" duplicate ids");
+  check(html.includes('<main id="main" tabindex="-1"'),path+" focusable main");
+  for(const m of html.matchAll(/\shref="([^"]*#[^"]+)"/g)){
+   const [url,fragment]=m[1].split("#");
+   const destination=url==="/"?files["index.html"]:url?files[url.replace(/^\//,"").replace(/\/$/,"/index.html")]:html;
+   check(destination&&[...destination.matchAll(/\sid="([^"]+)"/g)].some(x=>x[1]===fragment),path+" fragment "+m[1]);
+  }
+  for(const m of html.matchAll(/\s(?:for|aria-labelledby|aria-describedby)="([^"]+)"/g))for(const id of m[1].split(/\s+/))check(ids.includes(id),path+" label reference "+id);
+  if(path.startsWith("tools/")){
+   check(html.includes('id="inputs-title" tabindex="-1"')&&html.includes('id="results-title" tabindex="-1"'),path+" focusable workbench headings");
+   check(html.includes('class="workspace-jump" aria-label="Workbench sections"'),path+" landmark navigation");
+   for(const target of ["inputs-title","results-title"])check(html.includes('class="workspace-return" href="#'+target+'"'),path+" mobile shortcut "+target);
+  }
+ }
+ const css=files["style.css"];
+ check(css.includes(".hero-visual{position:relative;isolation:isolate;"),"Isolated hero artwork");
+ check(css.includes("@media(max-width:52rem){.workspace-return{display:inline-flex}"),"Mobile return links visible");
+ check(css.includes(".workspace-jump,.workspace-return{display:none}"),"Print hides workbench navigation");
+ return count;
+}
+console.log("Navigation and semantic checks:",auditNavigation(files));

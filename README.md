@@ -40,3 +40,5 @@ Changes to model architecture, precision, peak workload, context, memory or meas
 ## Signal visual system
 
 The interface uses a dark cyberpunk-inspired palette, locally rendered CSS signal rings, responsive calculator panels and restrained entrance/hover motion. There are no external fonts, images, animation libraries or additional scripts. The homepage remains static and the calculator markup retains its existing binding and security contracts. Reduced-motion, forced-colors and print styles are provided. Validate layout, focus, contrast and print output in a real browser before release.
+
+All calculator pages provide keyboard-focusable input/result landmarks and mobile shortcuts in both directions. The skip link targets a focusable main landmark. Decorative signal layers are isolated from surrounding content, and navigation is omitted from printed estimates.
