@@ -1,494 +1,98 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; script-src 'none'; connect-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="google-site-verification" content="6FYKVz6JIrB1UW48A30uwGABOLPnm5QZPvmaAFrp4eY" />
-  <title>Free AI Platforms for 2025</title>
-
-  <!-- Favicon -->
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='grad' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' style='stop-color:%235B8FF9;stop-opacity:1' /%3E%3Cstop offset='100%25' style='stop-color:%239D5FFF;stop-opacity:1' /%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='50' cy='50' r='48' fill='url(%23grad)'/%3E%3Cpath d='M30 35 Q50 25 70 35 M30 50 Q50 40 70 50 M30 65 Q50 55 70 65' stroke='white' stroke-width='3' fill='none'/%3E%3Ccircle cx='30' cy='35' r='3' fill='white'/%3E%3Ccircle cx='70' cy='35' r='3' fill='white'/%3E%3Ccircle cx='30' cy='50' r='3' fill='white'/%3E%3Ccircle cx='70' cy='50' r='3' fill='white'/%3E%3Ccircle cx='30' cy='65' r='3' fill='white'/%3E%3Ccircle cx='70' cy='65' r='3' fill='white'/%3E%3Ccircle cx='50' cy='30' r='4' fill='white'/%3E%3C/svg%3E" />
-
-  <style>
-    :root {
-      --bg-primary: #f9f9f9;
-      --bg-secondary: #fff;
-      --text-primary: #222;
-      --text-secondary: #555;
-      --text-muted: #666;
-      --border-color: #e0e0e0;
-      --card-bg: white;
-      --header-link-bg: #f0f0f0;
-      --header-link-hover: #e0e0e0;
-      --shadow: rgba(0,0,0,0.1);
-      --card-shadow: rgb(0 0 0 / 0.1);
-      --card-shadow-hover: rgb(0 0 0 / 0.15);
-    }
-
-    [data-theme="dark"] {
-      --bg-primary: #1a1a1a;
-      --bg-secondary: #2d2d2d;
-      --text-primary: #ffffff;
-      --text-secondary: #cccccc;
-      --text-muted: #999999;
-      --border-color: #404040;
-      --card-bg: #2d2d2d;
-      --header-link-bg: #404040;
-      --header-link-hover: #4a4a4a;
-      --shadow: rgba(255,255,255,0.1);
-      --card-shadow: rgb(255 255 255 / 0.05);
-      --card-shadow-hover: rgb(255 255 255 / 0.1);
-    }
-
-    body {
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      background: var(--bg-primary);
-      margin: 0; padding: 0;
-      color: var(--text-primary);
-      transition: background-color 0.3s ease, color 0.3s ease;
-    }
-    header {
-      background: var(--bg-secondary);
-      box-shadow: 0 2px 5px var(--shadow);
-      padding: 1.5rem 2rem;
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      transition: background-color 0.3s ease, box-shadow 0.3s ease;
-    }
-    .header-content {
-      display: flex;
-      flex-direction: column;
-    }
-    header h1 {
-      margin: 0;
-      font-weight: 700;
-      font-size: 2rem;
-    }
-    header p {
-      margin: 0.5rem 0 0;
-      font-size: 1rem;
-      color: var(--text-secondary);
-    }
-    .header-right {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-    }
-    .theme-toggle {
-      background: var(--header-link-bg);
-      border: none;
-      border-radius: 50%;
-      width: 32px;
-      height: 32px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: background 0.2s ease;
-      font-size: 0.9rem;
-      flex-shrink: 0;
-    }
-    .theme-toggle:hover {
-      background: var(--header-link-hover);
-    }
-    .header-links {
-      display: flex;
-      gap: 0.75rem;
-    }
-    .header-link {
-      display: flex;
-      align-items: center;
-      background: var(--header-link-bg);
-      border-radius: 6px;
-      padding: 0.4rem 0.8rem;
-      text-decoration: none;
-      color: var(--text-primary);
-      font-size: 0.8rem;
-      transition: background 0.2s ease;
-      min-width: 120px;
-      box-shadow: 0 1px 3px var(--shadow);
-    }
-    .header-link:hover {
-      background: var(--header-link-hover);
-    }
-    .header-link img {
-      width: 14px;
-      height: 14px;
-      margin-right: 6px;
-      border-radius: 2px;
-    }
-    .header-link span {
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 100px;
-    }
-    main {
-      max-width: 1200px;
-      margin: 2rem auto;
-      padding: 0 2rem;
-    }
-    .category {
-      margin-bottom: 3rem;
-    }
-    .category-header {
-      display: flex;
-      align-items: center;
-      margin-bottom: 1.5rem;
-      padding-bottom: 0.5rem;
-      border-bottom: 2px solid var(--border-color);
-    }
-    .category-header h2 {
-      margin: 0;
-      font-size: 1.5rem;
-      font-weight: 600;
-      color: var(--text-primary);
-    }
-    .platforms-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 1.25rem;
-    }
-    .card {
-      background: var(--card-bg);
-      border-radius: 8px;
-      box-shadow: 0 2px 6px var(--card-shadow);
-      padding: 1rem 1.5rem;
-      display: flex;
-      align-items: center;
-      cursor: pointer;
-      transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.3s ease;
-      text-decoration: none;
-      color: inherit;
-    }
-    .card:hover {
-      box-shadow: 0 6px 15px var(--card-shadow-hover);
-      transform: translateY(-5px);
-    }
-    .card img {
-      width: 40px;
-      height: 40px;
-      object-fit: contain;
-      margin-right: 1rem;
-      flex-shrink: 0;
-      border-radius: 4px;
-    }
-    .card div {
-      flex: 1;
-    }
-    .card h3 {
-      margin: 0 0 0.3rem;
-      font-weight: 600;
-      font-size: 1rem;
-      color: var(--text-primary);
-    }
-    .card p {
-      margin: 0;
-      font-size: 0.85rem;
-      color: var(--text-muted);
-      line-height: 1.4;
-    }
-    @media (max-width: 768px) {
-      header {
-        padding: 0.75rem 1rem;
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 0.75rem;
-      }
-      .header-content {
-        width: 100%;
-        margin-bottom: 0;
-        flex: none;
-      }
-      .header-content h1 {
-        font-size: 1.3rem;
-        line-height: 1.2;
-      }
-      .header-content p {
-        font-size: 0.8rem;
-        margin: 0.2rem 0 0;
-        line-height: 1.3;
-      }
-      .header-right {
-        width: 100%;
-        justify-content: space-between;
-        align-items: flex-start;
-        gap: 0.75rem;
-      }
-      .theme-toggle {
-        width: 24px;
-        height: 24px;
-        font-size: 0.7rem;
-        position: absolute;
-        top: 0.75rem;
-        right: 1rem;
-      }
-      .header-links {
-        width: 100%;
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 0.5rem;
-      }
-      .header-link {
-        min-width: auto;
-        padding: 0.4rem 0.5rem;
-        font-size: 0.7rem;
-        justify-content: center;
-        text-align: center;
-        flex-direction: column;
-        gap: 0.2rem;
-      }
-      .header-link img {
-        width: 14px;
-        height: 14px;
-        margin-right: 0;
-        margin-bottom: 0.1rem;
-      }
-      .header-link span {
-        max-width: none;
-        font-size: 0.65rem;
-      }
-      main {
-        margin: 1rem auto;
-        padding: 0 1rem;
-      }
-      .platforms-grid {
-        grid-template-columns: 1fr;
-      }
-      .category-header h2 {
-        font-size: 1.2rem;
-      }
-    }
-  </style>
+  <meta name="description" content="An independent directory of AI tools for writing, coding, local AI, design and translation, with links to official provider websites.">
+  <meta name="referrer" content="no-referrer">
+  <title>AI Tools Directory | Quinn Favo</title>
+  <link rel="canonical" href="https://ai.quinnfavo.com/">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header>
-    <div class="header-content">
-      <h1>Free AI Platforms for 2025</h1>
-      <p>Browse and access top free AI tools instantly — organized by category.</p>
-    </div>
-    <div class="header-right">
-      <button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle dark mode">
-        <span id="theme-icon">🌙</span>
-      </button>
-      <div class="header-links">
-        <a href="https://github.com/Quazmoz/ai.quinnfavo.com" class="header-link" target="_blank">
-          <img src="https://github.com/fluidicon.png" alt="GitHub icon">
-          <span>GitHub</span>
-        </a>
-        <a href="https://profile.quinnfavo.com" class="header-link" target="_blank">
-          <img src="https://profile.quinnfavo.com/favicon.ico" alt="Profile icon" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Crect width=%22100%22 height=%22100%22 fill=%22%23ddd%22/%3E%3Ctext x=%2250%22 y=%2265%22 text-anchor=%22middle%22 fill=%22%23666%22 font-size=%2250%22 font-weight=%22bold%22%3EP%3C/text%3E%3C/svg%3E';">
-          <span>Profile</span>
-        </a>
-        <a href="https://quinnfavo.com" class="header-link" target="_blank">
-          <img src="https://quinnfavo.com/favicon.ico" alt="Website icon" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Crect width=%22100%22 height=%22100%22 fill=%22%23ddd%22/%3E%3Ctext x=%2250%22 y=%2265%22 text-anchor=%22middle%22 fill=%22%23666%22 font-size=%22%23666%22 font-size=%2250%22 font-weight=%22bold%22%3EW%3C/text%3E%3C/svg%3E';">
-          <span>Website</span>
-        </a>
-      </div>
+    <div class="wrap">
+      <p class="eyebrow">Independent resource · Quinn Favo</p>
+      <h1>AI Tools Directory</h1>
+      <p>Explore AI tools for writing, development, local inference and creative work.</p>
     </div>
   </header>
-  <main id="platforms-container">
+  <main class="wrap">
+    <aside class="notice" aria-label="About this directory">
+      <h2>About this directory</h2>
+      <p>This is an independent informational website, not an AI provider or an official representative of any listed service. This site does not ask for passwords, payments, API keys or downloads. Links take you directly to external provider websites.</p>
+      <p>Free access, pricing, account requirements and regional availability vary by provider. Check the provider's current terms before signing up or installing software. The directory is currently limited to a smaller set of reviewed provider destinations.</p>
+    </aside>
+    <section class="category">
+      <h2>AI assistants</h2>
+      <div class="grid">
+        <article class="card">
+          <h3>ChatGPT</h3>
+          <p>Conversational AI for writing, brainstorming and coding.</p>
+          <a href="https://chatgpt.com/overview/" rel="noopener noreferrer">Official website: chatgpt.com</a>
+        </article>
+        <article class="card">
+          <h3>Claude</h3>
+          <p>Conversational AI for writing, analysis and coding.</p>
+          <a href="https://claude.com/product/overview" rel="noopener noreferrer">Official website: claude.com</a>
+        </article>
+        <article class="card">
+          <h3>Google Gemini</h3>
+          <p>Google's conversational AI assistant.</p>
+          <a href="https://gemini.google.com/" rel="noopener noreferrer">Official website: gemini.google.com</a>
+        </article>
+      </div>
+    </section>
+    <section class="category">
+      <h2>Developer and local AI tools</h2>
+      <div class="grid">
+        <article class="card">
+          <h3>GitHub Copilot</h3>
+          <p>AI assistance for software development.</p>
+          <a href="https://github.com/features/copilot" rel="noopener noreferrer">Official website: github.com</a>
+        </article>
+        <article class="card">
+          <h3>Ollama</h3>
+          <p>Run compatible AI models locally or use its cloud options.</p>
+          <a href="https://ollama.com/" rel="noopener noreferrer">Official website: ollama.com</a>
+        </article>
+      </div>
+    </section>
+    <section class="category">
+      <h2>Design and creative tools</h2>
+      <div class="grid">
+        <article class="card">
+          <h3>Canva</h3>
+          <p>Visual design and presentation tools with AI features.</p>
+          <a href="https://www.canva.com/" rel="noopener noreferrer">Official website: www.canva.com</a>
+        </article>
+        <article class="card">
+          <h3>Adobe Firefly</h3>
+          <p>Generative tools for images, video and audio.</p>
+          <a href="https://www.adobe.com/products/firefly.html" rel="noopener noreferrer">Official website: www.adobe.com</a>
+        </article>
+      </div>
+    </section>
+    <section class="category">
+      <h2>Writing and language</h2>
+      <div class="grid">
+        <article class="card">
+          <h3>DeepL</h3>
+          <p>Translation and writing assistance.</p>
+          <a href="https://www.deepl.com/" rel="noopener noreferrer">Official website: www.deepl.com</a>
+        </article>
+      </div>
+    </section>
+    <section class="category">
+      <h2>Using AI tools safely</h2>
+      <p>Confirm the provider's address before entering account details. Download software only from the provider's official distribution channel, and review data handling terms before submitting confidential information.</p>
+    </section>
   </main>
-  <script>
-    const platformsByCategory = {
-      "🤖 AI Chat Assistants": [
-        { name: "ChatGPT (OpenAI)", url: "https://chat.openai.com", desc: "Most popular AI - 321M+ monthly visits. Text, code & writing assistant." },
-        { name: "Claude (Anthropic)", url: "https://claude.ai", desc: "6M+ visits. Conversational AI with advanced reasoning and coding." },
-        { name: "Google Gemini", url: "https://gemini.google.com", desc: "60M+ visits. Google's AI assistant integrated with Workspace." },
-        { name: "Microsoft Copilot", url: "https://copilot.microsoft.com", desc: "13M+ visits. AI tools in Windows, Edge, and Microsoft 365." },
-        { name: "Meta AI", url: "https://www.meta.ai", desc: "Free AI assistant across Facebook, Instagram, WhatsApp with Llama models." },
-        { name: "Perplexity", url: "https://www.perplexity.ai", desc: "10M+ visits. AI-powered search engine with citations." },
-        { name: "DeepSeek", url: "https://chat.deepseek.com", desc: "9.7M+ visits. Open source AI chat and coding assistant." },
-        { name: "Poe (Quora)", url: "https://poe.com", desc: "3M+ visits. Multi-model AI chat aggregator (GPT-4, Claude, Gemini)." },
-        { name: "Grok", url: "https://x.com/i/grok", desc: "AI assistant by xAI with real-time X integration." },
-        { name: "Qwen", url: "https://qwenlm.github.io", desc: "Open-source large language model chatbot by Alibaba." },
-        { name: "Manus", url: "https://www.manus.im", desc: "680K+ visits. AI chatbot for creative tasks and content generation." },
-        { name: "Genspark", url: "https://www.genspark.ai", desc: "AI-powered search and workspace similar to Perplexity." },
-        { name: "MyNinja.AI", url: "https://myninja.ai", desc: "Multi-agent AI assistant for productivity, coding, and research." },
-        { name: "Hugging Face Chat", url: "https://huggingface.co/chat/", desc: "Open-source AI chat with broad NLP model support." },
-        { name: "Pi AI", url: "https://pi.ai/talk", desc: "Personal AI assistant focused on empathetic conversations." },
-        { name: "Mistral Chat", url: "https://chat.mistral.ai/chat", desc: "Lightweight, fast AI chatbot by Mistral AI." },
-        { name: "Character AI", url: "https://character.ai", desc: "AI-driven character persona chat platform." },
-        { name: "Galaxy AI Tools", url: "https://galaxy.ai/tools", desc: "All-in-one AI tools suite: chat, search, image, and more." },
-        { name: "ChatHub", url: "https://app.chathub.gg", desc: "AI model switcher and aggregator for major LLMs." },
-        { name: "Aymo AI", url: "https://aymo.ai", desc: "Multi-model AI platform with 30+ models (GPT-5, Claude, Gemini). Team collaboration with shared workspaces." },
-        { name: "1min AI", url: "https://app.1min.ai", desc: "Instantly chat with documents, PDFs, and files, powered by AI." },
-        { name: "Phind", url: "https://www.phind.com", desc: "AI search engine and assistant for engineers and developers." },
-        { name: "LM Studio", url: "https://lmstudio.ai", desc: "Run local AI models like Qwen, Gemma, DeepSeek privately on your computer. Free for home & work use." },
-        { name: "AnythingLLM", url: "https://anythingllm.com", desc: "All-in-one desktop application for chatting with docs and using local LLMs. Private & open source." },
-        { name: "LobeChat", url: "https://lobechat.com", desc: "Open-source AI chat framework. Supports multiple providers (OpenAI, Claude, Gemini), plugins, and self-hosting." }
-      ],
-      "💼 Productivity & Workflow": [
-        { name: "Notion AI", url: "https://www.notion.so", desc: "AI note-taking and workflow assistant." },
-        { name: "Zapier", url: "https://zapier.com", desc: "4.4M+ visits. Workflow automation with AI features." },
-        { name: "Reclaim.ai", url: "https://reclaim.ai", desc: "Smart calendar and scheduling assistant." },
-        { name: "Clockwise", url: "https://www.getclockwise.com", desc: "AI calendar assistant for teams." },
-        { name: "Otter.ai", url: "https://otter.ai", desc: "714K+ visits. AI transcription and meeting notes." },
-        { name: "HubSpot AI", url: "https://www.hubspot.com", desc: "Marketing and writing assistant AI." },
-        { name: "NotebookLM (Google)", url: "https://notebooklm.google.com", desc: "473K+ visits. Document research AI assistant (57% growth)." }
-      ],
-      "✍️ Writing & Language": [
-        { name: "Grammarly", url: "https://www.grammarly.com", desc: "38M+ visits. AI-enhanced grammar and spell checker." },
-        { name: "DeepL", url: "https://www.deepl.com", desc: "167M+ visits. Best AI translation and writing enhancement tool." },
-        { name: "Writer.com", url: "https://writer.com", desc: "Collaborative AI writing platform." },
-        { name: "Jasper AI", url: "https://www.jasper.ai", desc: "356K+ visits. AI content generation assistant." }
-      ],
-      "👨‍💻 Developer & Coding Tools": [
-        { name: "Windsurf Editor", url: "https://windsurf.com", desc: "First agentic AI IDE with Cascade agent. AI-native code editor with live preview & deploy features." },
-        { name: "Cursor", url: "https://www.cursor.com", desc: "1.6M+ visits. AI coding assistant for VS Code (fastest growing)." },
-        { name: "Google Antigravity", url: "https://antigravity.google", desc: "Agentic development platform for autonomous planning, executing, and verifying tasks." },
-        { name: "Google AI Studio", url: "https://aistudio.google.com/apps", desc: "Free Google platform for building AI apps with vibe coding, Gemini models, and one-click deployment." },
-        { name: "Replit", url: "https://replit.com", desc: "1.8M+ visits. AI coding assistant and online IDE." },
-        { name: "Codium (Qodo)", url: "https://www.qodo.ai", desc: "AI coding platform for quality-first development." },
-        { name: "CodeSignal", url: "https://codesignal.com", desc: "Discover and develop in-demand coding skills with AI." },
-        { name: "Base44", url: "https://www.base44.com", desc: "Build apps with AI in minutes." },
-        { name: "Jules (Google)", url: "https://jules.google", desc: "AI coding agent for task automation." },
-        { name: "Firebase AI Studio", url: "https://firebase.google.com/products/genkit", desc: "AI app prototype builder." },
-        { name: "Google Vertex AI", url: "https://cloud.google.com/vertex-ai", desc: "Developer AI tools and APIs with free tier." },
-        { name: "Bubble", url: "https://bubble.io", desc: "No-code app builder with AI tools." },
-        { name: "Ollama", url: "https://ollama.com", desc: "Run large language models locally via API. Get up and running with Llama 3, Mistral, Gemma, and others." },
-        { name: "Groq", url: "https://groq.com", desc: "Ultra-fast AI inference API powered by LPU. OpenAI-compatible access to Llama 3, Mixtral, and Gemma." }
-      ],
-      "🎨 Design & Creative": [
-        { name: "Canva", url: "https://www.canva.com", desc: "285M+ visits. AI design tools including Magic Eraser and video features (limited free use)." },
-        { name: "Adobe Firefly", url: "https://www.adobe.com/products/firefly.html", desc: "AI image and graphic creation suite." },
-        { name: "Lexica Art", url: "https://lexica.art", desc: "AI image generator with style options." },
-        { name: "RunDiffusion", url: "https://rundiffusion.com", desc: "AI image generation hosted service." },
-        { name: "Mermaid Chart", url: "https://www.mermaidchart.com", desc: "AI-powered diagram and flowchart generator." },
-        { name: "Whimsical AI", url: "https://whimsical.com/ai", desc: "Generate diagrams, brainstorm ideas, and create flowcharts from text prompts. Free AI-powered visualization tool." }
-      ],
-      "🧊 3D Modeling & Generation": [
-        { name: "Tripo3D", url: "https://studio.tripo3d.ai/", desc: "Generate high-quality 3D models from text or images in seconds. 300 credits monthly free." },
-        { name: "Meshy", url: "https://www.meshy.ai/", desc: "Create detailed 3D models from text and images. 100 monthly credits & 10 downloads free." }
-      ],
-      "🌐 Website Builders": [
-        { name: "Lovable", url: "https://lovable.dev", desc: "432K+ visits. AI prototype app builder." },
-        { name: "Bolt", url: "https://bolt.new", desc: "Natural language full-stack app generator." },
-        { name: "Meku.dev", url: "https://meku.dev", desc: "AI Web App Builder for Developers - Effortlessly build and publish beautiful web apps with simple prompts." },
-        { name: "Wix AI Website Builder", url: "https://www.wix.com", desc: "Create websites in minutes with AI." },
-        { name: "Imagine", url: "https://studio.imagine.dev", desc: "Unified platform for vibe coding. Generates frontend, backend, auth, and database in one system." }
-      ],
-      "📊 Presentations & Infographics": [
-        { name: "Gamma", url: "https://gamma.app", desc: "3.9M+ visits. AI presentation and website builder." },
-        { name: "Napkin AI", url: "https://app.napkin.ai", desc: "Transform text into visuals for business storytelling. 500 AI credits/week free." },
-        { name: "MyMap AI", url: "https://www.mymap.ai", desc: "Create diagrams, flowcharts, and mind maps by chatting with AI." },
-        { name: "Venngage", url: "https://infograph.venngage.com/universal-generator", desc: "Free AI infographic generator with 40K+ businesses using it." }
-      ],
-      "🎥 Video & Multimedia": [
-        { name: "OpusClip", url: "https://www.opus.pro", desc: "60 mins/month free AI video repurposing. Watermarked exports." },
-        { name: "Spikes Studio", url: "https://www.spikes.studio", desc: "Free plan available for converting videos into clips. Watermarked." },
-        { name: "VEED.io", url: "https://www.veed.io", desc: "Online video editor with free plan (watermarked, 10 min limit)." },
-        { name: "Vizard.ai", url: "https://vizard.ai", desc: "60 mins/month free AI clipping. Watermarked." },
-        { name: "Kapwing", url: "https://www.kapwing.com", desc: "Collaborative video editor. Free plan with watermark & limited AI credits." },
-        { name: "Runway", url: "https://runwayml.com", desc: "1.9M+ visits. Video editing and AI generation platform." },
-        { name: "Synthesia", url: "https://www.synthesia.io", desc: "591K+ visits. AI avatar video creation." },
-        { name: "invideo AI", url: "https://invideo.io", desc: "Turn ideas into videos with AI video creator." },
-        { name: "Google Flow", url: "https://labs.google/flow", desc: "AI filmmaking tool with free monthly credits." },
-        { name: "Google Whisk", url: "https://labs.google/fx/tools/whisk", desc: "Free AI image & short clip generation." },
-        { name: "AI Song Generator (AIVA)", url: "https://www.aiva.ai", desc: "Create songs using AI composition." }
-      ],
-      "📊 Data & Analytics": [
-        { name: "Tellius", url: "https://www.tellius.com", desc: "AI analytics and data discovery." },
-        { name: "ThoughtSpot", url: "https://www.thoughtspot.com", desc: "AI data visualization platform." }
-      ],
-      "🖥️ AI Hardware": [
-        { name: "NVIDIA DGX Station", url: "https://www.nvidia.com/en-us/products/workstations/dgx-spark/?ncid=ref-inor-718282", desc: "AI workstation for data science and AI development." },
-        { name: "HP ZGX Nano AI Station", url: "https://www.hp.com/us-en/workstations/zgx-nano-ai-station.html?utm_source=nvidia", desc: "High-performance workstations optimized for AI workflows and local model inference." }
-      ],
-      "🔍 Specialized Tools": [
-        { name: "GeoSpy AI", url: "https://geospy.ai", desc: "AI-powered geolocation from images." },
-        { name: "Dia Browser", url: "https://www.diabrowser.com", desc: "AI-powered browser with integrated chat capabilities." }
-      ]
-    };
-
-    // Theme toggle functionality
-    function toggleTheme() {
-      const currentTheme = document.documentElement.getAttribute('data-theme');
-      const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-      
-      document.documentElement.setAttribute('data-theme', newTheme);
-      document.getElementById('theme-icon').textContent = newTheme === 'dark' ? '☀️' : '🌙';
-      
-      // Save theme preference
-      localStorage.setItem('theme', newTheme);
-    }
-
-    // Load saved theme on page load
-    function loadTheme() {
-      const savedTheme = localStorage.getItem('theme') || 'light';
-      document.documentElement.setAttribute('data-theme', savedTheme);
-      document.getElementById('theme-icon').textContent = savedTheme === 'dark' ? '☀️' : '🌙';
-    }
-
-    function getDomain(url) {
-      try {
-        const urlObj = new URL(url);
-        return urlObj.hostname;
-      } catch (e) {
-        return '';
-      }
-    }
-
-    function getFaviconUrl(url) {
-      const domain = getDomain(url);
-      return `https://www.google.com/s2/favicons?domain=${domain}&sz=128`;
-    }
-
-    // Initialize theme on page load
-    loadTheme();
-
-    const container = document.getElementById('platforms-container');
-
-    Object.entries(platformsByCategory).forEach(([categoryName, platforms]) => {
-      const categoryDiv = document.createElement('div');
-      categoryDiv.className = 'category';
-
-      const headerDiv = document.createElement('div');
-      headerDiv.className = 'category-header';
-
-      const heading = document.createElement('h2');
-      heading.textContent = categoryName;
-      headerDiv.appendChild(heading);
-
-      categoryDiv.appendChild(headerDiv);
-
-      const gridDiv = document.createElement('div');
-      gridDiv.className = 'platforms-grid';
-
-      platforms.forEach(({name, url, desc}) => {
-        const a = document.createElement('a');
-        a.href = url;
-        a.target = "_blank";
-        a.className = 'card';
-        a.rel = "noopener noreferrer";
-
-        const img = document.createElement('img');
-        img.src = getFaviconUrl(url);
-        img.alt = name + " icon";
-        img.onerror = function() {
-          this.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Crect width="100" height="100" fill="%23e0e0e0"/%3E%3Ctext x="50" y="65" text-anchor="middle" fill="%23666" font-size="50" font-weight="bold"%3E' + name.charAt(0) + '%3C/text%3E%3C/svg%3E';
-        };
-        a.appendChild(img);
-
-        const div = document.createElement('div');
-        const h3 = document.createElement('h3');
-        h3.textContent = name;
-        const p = document.createElement('p');
-        p.textContent = desc;
-        div.appendChild(h3);
-        div.appendChild(p);
-
-        a.appendChild(div);
-        gridDiv.appendChild(a);
-      });
-
-      categoryDiv.appendChild(gridDiv);
-      container.appendChild(categoryDiv);
-    });
-  </script>
+  <footer class="wrap">
+    <p>Maintained by Quinn Favo. Report a listing or security concern through the <a href="https://github.com/Quazmoz/ai.quinnfavo.com/issues" rel="noopener noreferrer">GitHub issue tracker</a>. Do not include credentials or sensitive information in public issues.</p>
+  </footer>
 </body>
 </html>
