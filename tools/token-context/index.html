@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="google-site-verification" content="6FYKVz6JIrB1UW48A30uwGABOLPnm5QZPvmaAFrp4eY" />
+  <meta name="description" content="Estimate text tokens and allocate a model context window across prompts, history, output and safety margin.">
+  <meta name="referrer" content="no-referrer">
+  <link rel="canonical" href="https://ai.quinnfavo.com/tools/token-context/">
+  <title>Token and Context Budget Estimator | AI Engineering Toolbox</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/assets/calculators.js"></script>
+  <script defer src="/assets/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="shell header-inner"><a class="brand" href="/">AI<span> / </span>Engineering Toolbox</a><nav aria-label="Main navigation"><a href="/#tools">All tools</a><a href="/#methodology">Methodology</a></nav></div></header>
+<main id="main" class="shell tool-page">
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Toolbox</a><span aria-hidden="true">/</span><span aria-current="page">Token &amp; context</span></nav>
+<section class="tool-heading"><p class="eyebrow">Calculator 02 / 06</p><h1>Token and Context Budget Estimator</h1><p class="lead">Use a character-count heuristic for planning, or paste text locally. It is not a model-specific tokenizer.</p></section>
+<div class="workspace" data-tool="token-context">
+<section class="panel inputs" aria-labelledby="inputs-title"><div class="panel-heading"><h2 id="inputs-title">Inputs</h2><button id="reset-tool" type="button" disabled>Reset defaults</button></div><p class="muted">Edit the example values. Results update automatically.</p>
+<div class="field"><label for="estimate-text">Paste text (optional)</label><textarea id="estimate-text" maxlength="200000" rows="5" spellcheck="false" autocomplete="off" aria-describedby="text-count" disabled></textarea><p id="text-count" class="help">Manual character count is active.</p></div>
+<div class="field"><label for="field-characters">Text characters (manual) <span class="unit">characters</span></label><input id="field-characters" type="number" inputmode="numeric" min="0" max="100000000" step="1" value="12000" aria-describedby="help-characters" required autocomplete="off" disabled><p id="help-characters" class="help">Used when no text is pasted. Counts Unicode code points.</p></div>
+<div class="field"><label for="field-charsPerToken">Average characters per token <span class="unit">chars / token</span></label><input id="field-charsPerToken" type="number" inputmode="decimal" min="0.25" max="100" step="any" value="4" aria-describedby="help-charsPerToken" required autocomplete="off" disabled><p id="help-charsPerToken" class="help">Varies widely with language, code and tokenizer.</p></div>
+<div class="field"><label for="field-otherTokens">Other input tokens <span class="unit">tokens</span></label><input id="field-otherTokens" type="number" inputmode="numeric" min="0" max="100000000" step="1" value="2000" aria-describedby="help-otherTokens" required autocomplete="off" disabled><p id="help-otherTokens" class="help">System instructions, history, tools, retrieved context and other known tokens.</p></div>
+<div class="field"><label for="field-context">Combined context window <span class="unit">tokens</span></label><input id="field-context" type="number" inputmode="numeric" min="1" max="1000000000" step="1" value="32768" aria-describedby="help-context" required autocomplete="off" disabled><p id="help-context" class="help">Use the model's actual combined context limit.</p></div>
+<div class="field"><label for="field-outputReserve">Reserved output tokens <span class="unit">tokens</span></label><input id="field-outputReserve" type="number" inputmode="numeric" min="0" max="100000000" step="1" value="4096" aria-describedby="help-outputReserve" required autocomplete="off" disabled><p id="help-outputReserve" class="help">Also respect the model's separate output cap.</p></div>
+<div class="field"><label for="field-margin">Safety margin <span class="unit">% of context</span></label><input id="field-margin" type="number" inputmode="decimal" min="0" max="100" step="any" value="10" aria-describedby="help-margin" required autocomplete="off" disabled><p id="help-margin" class="help">Reserved buffer for estimation and framing overhead.</p></div></section>
+<section class="panel results" aria-labelledby="results-title"><h2 id="results-title">Estimated results</h2><p id="calculation-notice" class="notice" role="status" aria-live="polite">Static example results. Interactive controls become available when the calculator loads.</p><dl class="result-grid"><div class="result first"><dt>Remaining context</dt><dd id="result-remaining">20,395 tokens</dd></div>
+<div class="result"><dt>Estimated text tokens</dt><dd id="result-textTokens">3,000 tokens</dd></div>
+<div class="result"><dt>Estimated input tokens</dt><dd id="result-inputTokens">5,000 tokens</dd></div>
+<div class="result"><dt>Total allocated context</dt><dd id="result-reserved">12,373 tokens</dd></div>
+<div class="result"><dt>Context allocation</dt><dd id="result-utilization">37.8 %</dd></div>
+<div class="result"><dt>Budget status</dt><dd id="result-status">Within estimated budget</dd></div></dl><noscript><p>JavaScript is disabled. The inputs are locked and results show the default example.</p></noscript></section>
+</div>
+<section class="section method"><h2>Calculation methodology</h2><p>Text tokens ≈ ceil(characters / characters per token). Allocated context = text tokens + other input tokens + output reserve + ceil(context × margin / 100). Remaining = context − allocated.</p><h3>Assumptions and limitations</h3><p>Character estimates are not exact tokenization. Multimodal inputs, tool schemas, chat templates, special tokens and model-specific generation limits may change the result. Pasted text stays in memory and is not sent or saved.</p></section>
+<section class="section"><h2>Related AI engineering calculators</h2><div class="related"><a href="/tools/inference-cost/">LLM Inference Cost Calculator</a>
+<a href="/tools/rag-storage/">RAG Storage Calculator</a>
+<a href="/tools/gpu-memory/">GPU Memory Estimator</a>
+<a href="/tools/quantization/">LLM Quantization Calculator</a>
+<a href="/tools/cloud-local-cost/">Cloud vs Local Inference Cost Calculator</a></div></section>
+</main>
+<footer class="shell"><p><strong>AI Engineering Toolbox</strong> · Independent engineering resource by Quinn Favo.</p><p>All calculations run in your browser. No account, analytics, cookies, API keys or external requests are required by these tools. The hosting provider may process ordinary HTTP request logs.</p><p>Illustrative engineering estimates, not provider quotes or compatibility guarantees.</p><a href="/">All tools</a></footer>
+</body>
+</html>

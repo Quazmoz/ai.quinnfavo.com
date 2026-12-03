@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="google-site-verification" content="6FYKVz6JIrB1UW48A30uwGABOLPnm5QZPvmaAFrp4eY" />
+  <meta name="description" content="Estimate per-request and monthly LLM API costs for input, cached input and generated tokens.">
+  <meta name="referrer" content="no-referrer">
+  <link rel="canonical" href="https://ai.quinnfavo.com/tools/inference-cost/">
+  <title>LLM Inference Cost Calculator | AI Engineering Toolbox</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/assets/calculators.js"></script>
+  <script defer src="/assets/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="shell header-inner"><a class="brand" href="/">AI<span> / </span>Engineering Toolbox</a><nav aria-label="Main navigation"><a href="/#tools">All tools</a><a href="/#methodology">Methodology</a></nav></div></header>
+<main id="main" class="shell tool-page">
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Toolbox</a><span aria-hidden="true">/</span><span aria-current="page">Inference cost</span></nav>
+<section class="tool-heading"><p class="eyebrow">Calculator 01 / 06</p><h1>LLM Inference Cost Calculator</h1><p class="lead">Plan API usage using your own provider rates. All prices are illustrative inputs, not current vendor pricing.</p></section>
+<div class="workspace" data-tool="inference-cost">
+<section class="panel inputs" aria-labelledby="inputs-title"><div class="panel-heading"><h2 id="inputs-title">Inputs</h2><button id="reset-tool" type="button" disabled>Reset defaults</button></div><p class="muted">Edit the example values. Results update automatically.</p>
+
+<div class="field"><label for="field-requests">Requests per month <span class="unit">requests</span></label><input id="field-requests" type="number" inputmode="numeric" min="0" max="1000000000" step="1" value="10000" aria-describedby="help-requests" required autocomplete="off" disabled><p id="help-requests" class="help">Total billable requests, including retries if applicable.</p></div>
+<div class="field"><label for="field-input">Input tokens per request <span class="unit">tokens</span></label><input id="field-input" type="number" inputmode="numeric" min="0" max="100000000" step="1" value="2000" aria-describedby="help-input" required autocomplete="off" disabled><p id="help-input" class="help">Total prompt tokens, including cached tokens.</p></div>
+<div class="field"><label for="field-cached">Cached input tokens per request <span class="unit">tokens</span></label><input id="field-cached" type="number" inputmode="numeric" min="0" max="100000000" step="1" value="500" aria-describedby="help-cached" required autocomplete="off" disabled><p id="help-cached" class="help">A subset of input tokens, not additional tokens.</p></div>
+<div class="field"><label for="field-out">Output tokens per request <span class="unit">tokens</span></label><input id="field-out" type="number" inputmode="numeric" min="0" max="100000000" step="1" value="500" aria-describedby="help-out" required autocomplete="off" disabled><p id="help-out" class="help">Average generated tokens, including billed reasoning tokens where applicable.</p></div>
+<div class="field"><label for="field-inputRate">Uncached input rate <span class="unit">USD / M tokens</span></label><input id="field-inputRate" type="number" inputmode="decimal" min="0" max="1000000" step="any" value="2" aria-describedby="help-inputRate" required autocomplete="off" disabled><p id="help-inputRate" class="help">Enter your provider's rate.</p></div>
+<div class="field"><label for="field-cacheRate">Cached input rate <span class="unit">USD / M tokens</span></label><input id="field-cacheRate" type="number" inputmode="decimal" min="0" max="1000000" step="any" value="0.5" aria-describedby="help-cacheRate" required autocomplete="off" disabled><p id="help-cacheRate" class="help">Enter the rate for cached reads; excludes cache writes.</p></div>
+<div class="field"><label for="field-outputRate">Output rate <span class="unit">USD / M tokens</span></label><input id="field-outputRate" type="number" inputmode="decimal" min="0" max="1000000" step="any" value="8" aria-describedby="help-outputRate" required autocomplete="off" disabled><p id="help-outputRate" class="help">Enter your provider's rate.</p></div></section>
+<section class="panel results" aria-labelledby="results-title"><h2 id="results-title">Estimated results</h2><p id="calculation-notice" class="notice" role="status" aria-live="polite">Static example results. Interactive controls become available when the calculator loads.</p><dl class="result-grid"><div class="result first"><dt>Monthly API cost</dt><dd id="result-monthly">72.5 USD</dd></div>
+<div class="result"><dt>Cost per request</dt><dd id="result-perRequest">0.00725 USD</dd></div>
+<div class="result"><dt>Uncached input cost</dt><dd id="result-uncachedCost">30 USD</dd></div>
+<div class="result"><dt>Cached input cost</dt><dd id="result-cachedCost">2.5 USD</dd></div>
+<div class="result"><dt>Output cost</dt><dd id="result-outputCost">40 USD</dd></div>
+<div class="result"><dt>Monthly billed tokens</dt><dd id="result-totalTokens">25,000,000 tokens</dd></div></dl><noscript><p>JavaScript is disabled. The inputs are locked and results show the default example.</p></noscript></section>
+</div>
+<section class="section method"><h2>Calculation methodology</h2><p>Per request = ((input − cached) × input rate + cached × cached rate + output × output rate) / 1,000,000. Monthly cost = cost per request × requests.</p><h3>Assumptions and limitations</h3><p>Excludes taxes, tool fees, cache write charges, minimum commitments, tiered rates and provider-specific billing rules. Enter effective averages or calculate separate scenarios.</p></section>
+<section class="section"><h2>Related AI engineering calculators</h2><div class="related"><a href="/tools/token-context/">Token and Context Budget Estimator</a>
+<a href="/tools/rag-storage/">RAG Storage Calculator</a>
+<a href="/tools/gpu-memory/">GPU Memory Estimator</a>
+<a href="/tools/quantization/">LLM Quantization Calculator</a>
+<a href="/tools/cloud-local-cost/">Cloud vs Local Inference Cost Calculator</a></div></section>
+</main>
+<footer class="shell"><p><strong>AI Engineering Toolbox</strong> · Independent engineering resource by Quinn Favo.</p><p>All calculations run in your browser. No account, analytics, cookies, API keys or external requests are required by these tools. The hosting provider may process ordinary HTTP request logs.</p><p>Illustrative engineering estimates, not provider quotes or compatibility guarantees.</p><a href="/">All tools</a></footer>
+</body>
+</html>

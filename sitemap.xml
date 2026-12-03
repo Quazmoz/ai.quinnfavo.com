@@ -1,2 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://ai.quinnfavo.com/</loc></url></urlset>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://ai.quinnfavo.com/</loc></url>
+  <url><loc>https://ai.quinnfavo.com/tools/inference-cost/</loc></url>
+  <url><loc>https://ai.quinnfavo.com/tools/token-context/</loc></url>
+  <url><loc>https://ai.quinnfavo.com/tools/rag-storage/</loc></url>
+  <url><loc>https://ai.quinnfavo.com/tools/gpu-memory/</loc></url>
+  <url><loc>https://ai.quinnfavo.com/tools/quantization/</loc></url>
+  <url><loc>https://ai.quinnfavo.com/tools/cloud-local-cost/</loc></url>
+</urlset>
